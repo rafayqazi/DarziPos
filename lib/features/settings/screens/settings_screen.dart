@@ -170,10 +170,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     _SettingsTile(
                       icon: Icons.archive_outlined,
                       title: 'Export All Data',
-                      subtitle: 'Customers, Orders & Khata',
-                      onTap: () => _showMessage(
-                        'ZIP backup service is not connected yet.',
-                      ),
+                      subtitle: 'Create and share a full local ZIP backup',
+                      onTap: _backup,
                     ),
                     const Divider(height: 1, indent: 58),
                     _SettingsTile(

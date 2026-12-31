@@ -22,6 +22,12 @@ final measurementTemplatesProvider = StreamProvider<List<MeasurementTemplate>>(
   (ref) => ref.watch(appRepositoryProvider).watchMeasurementTemplates(),
 );
 
+final latestMeasurementProvider =
+    FutureProvider.family<CustomerMeasurement?, String>(
+      (ref, customerId) =>
+          ref.watch(appRepositoryProvider).latestMeasurement(customerId),
+    );
+
 final ordersProvider = StreamProvider<List<OrderRecord>>(
   (ref) => ref.watch(appRepositoryProvider).watchOrders(),
 );
@@ -47,6 +53,13 @@ final inventoryItemsProvider = StreamProvider<List<InventoryItem>>(
 final ledgerEntriesProvider = StreamProvider<List<LedgerEntry>>(
   (ref) => ref.watch(appRepositoryProvider).watchLedgerEntries(),
 );
+
+final measurementAttachmentsProvider =
+    StreamProvider.family<List<MediaAttachment>, String>(
+      (ref, measurementId) => ref
+          .watch(appRepositoryProvider)
+          .watchMeasurementAttachments(measurementId),
+    );
 
 class AppRepository {
   AppRepository(this.db);
@@ -367,27 +380,58 @@ class AppRepository {
     }
     final id = _uuid.v4();
     final now = DateTime.now();
-    await db
-        .into(db.customerMeasurements)
-        .insert(
-          CustomerMeasurementsCompanion.insert(
-            id: Value(id),
-            updatedAt: Value(now),
-            customerId: draft.customerId,
-            templateId: draft.templateId,
-            profileLabel: Value(draft.profileLabel.trim()),
-            unit: Value(draft.unit),
-            valuesJson: Value(jsonEncode(draft.values)),
-            postureFlagsJson: Value(jsonEncode(draft.postureFlags)),
-            designChoicesJson: Value(jsonEncode(draft.designChoices)),
-            fabricGazEstimate: Value(draft.fabricGazEstimate),
-            isShrunk: Value(draft.isShrunk),
-            notes: Value(draft.notes),
-            recordedAt: Value(now),
-          ),
-        );
+    await db.transaction(() async {
+      await db
+          .into(db.customerMeasurements)
+          .insert(
+            CustomerMeasurementsCompanion.insert(
+              id: Value(id),
+              updatedAt: Value(now),
+              customerId: draft.customerId,
+              templateId: draft.templateId,
+              profileLabel: Value(draft.profileLabel.trim()),
+              unit: Value(draft.unit),
+              valuesJson: Value(jsonEncode(draft.values)),
+              postureFlagsJson: Value(jsonEncode(draft.postureFlags)),
+              designChoicesJson: Value(jsonEncode(draft.designChoices)),
+              fabricGazEstimate: Value(draft.fabricGazEstimate),
+              isShrunk: Value(draft.isShrunk),
+              notes: Value(draft.notes),
+              recordedAt: Value(now),
+            ),
+          );
+      if (draft.attachments.isNotEmpty) {
+        await db.batch((batch) {
+          batch.insertAll(
+            db.mediaAttachments,
+            draft.attachments.map(
+              (attachment) => MediaAttachmentsCompanion.insert(
+                measurementId: Value(id),
+                type: attachment.type,
+                relativePath: attachment.relativePath,
+                durationSec: Value(attachment.durationSec),
+                createdAt: Value(now),
+                updatedAt: Value(now),
+              ),
+            ),
+          );
+        });
+      }
+    });
     return id;
   }
+
+  Stream<List<MediaAttachment>> watchMeasurementAttachments(
+    String measurementId,
+  ) =>
+      (db.select(db.mediaAttachments)
+            ..where(
+              (row) =>
+                  row.measurementId.equals(measurementId) &
+                  row.isDeleted.equals(false),
+            )
+            ..orderBy([(row) => OrderingTerm.asc(row.createdAt)]))
+          .watch();
 
   Stream<List<OrderRecord>> watchOrders() {
     final query =
@@ -1168,6 +1212,7 @@ class MeasurementDraft {
     this.fabricGazEstimate,
     this.isShrunk = false,
     this.notes,
+    this.attachments = const [],
   });
 
   final String customerId;
@@ -1180,6 +1225,19 @@ class MeasurementDraft {
   final double? fabricGazEstimate;
   final bool isShrunk;
   final String? notes;
+  final List<MediaAttachmentDraft> attachments;
+}
+
+class MediaAttachmentDraft {
+  const MediaAttachmentDraft({
+    required this.type,
+    required this.relativePath,
+    this.durationSec,
+  });
+
+  final String type;
+  final String relativePath;
+  final int? durationSec;
 }
 
 class OrderDraft {

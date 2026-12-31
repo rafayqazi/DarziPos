@@ -105,6 +105,49 @@ void main() {
   );
 
   test(
+    'measurement attachments are saved with the profile in one transaction',
+    () async {
+      final customerId = await repository.createCustomer(
+        const CustomerDraft(fullName: 'Ayesha Khan'),
+      );
+      final template =
+          await (database.select(database.measurementTemplates)
+                ..where((row) => row.garmentName.equals('Male Shalwar Kameez')))
+              .getSingle();
+
+      final measurementId = await repository.saveMeasurement(
+        MeasurementDraft(
+          customerId: customerId,
+          templateId: template.id,
+          values: const {'length': 40},
+          attachments: const [
+            MediaAttachmentDraft(
+              type: 'design_photo',
+              relativePath: 'media/design-1.jpg',
+            ),
+            MediaAttachmentDraft(
+              type: 'voice_note',
+              relativePath: 'media/note-1.m4a',
+              durationSec: 12,
+            ),
+          ],
+        ),
+      );
+      final attachments = await repository
+          .watchMeasurementAttachments(measurementId)
+          .first;
+
+      expect(attachments, hasLength(2));
+      expect(attachments.map((attachment) => attachment.relativePath), [
+        'media/design-1.jpg',
+        'media/note-1.m4a',
+      ]);
+      expect(attachments.last.durationSec, 12);
+      expect(attachments.every((attachment) => !attachment.isDeleted), isTrue);
+    },
+  );
+
+  test(
     'item lifecycle updates parent and clears stale ready timestamp',
     () async {
       final customerId = await repository.createCustomer(

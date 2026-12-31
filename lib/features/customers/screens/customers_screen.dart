@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/app_repository.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/contact_launcher.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/screen_components.dart';
 
@@ -302,17 +303,13 @@ class _CustomerCard extends StatelessWidget {
             children: [
               IconButton.filledTonal(
                 tooltip: 'Call ${customer.fullName}',
-                onPressed: () =>
-                    _showContactMessage(context, customer.phone, 'Call'),
+                onPressed: () => _launchContact(context, customer.phone),
                 icon: const Icon(Icons.call_outlined),
               ),
               IconButton.filledTonal(
                 tooltip: 'WhatsApp ${customer.fullName}',
-                onPressed: () => _showContactMessage(
-                  context,
-                  customer.phone,
-                  'WhatsApp',
-                ),
+                onPressed: () =>
+                    _launchContact(context, customer.phone, whatsapp: true),
                 icon: const Icon(Icons.chat_outlined),
               ),
             ],
@@ -337,20 +334,43 @@ class _CustomerCard extends StatelessWidget {
     );
   }
 
-  void _showContactMessage(
+  Future<void> _launchContact(
     BuildContext context,
-    String phone,
-    String method,
-  ) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          phone.trim().isEmpty
-              ? 'Add a phone number before using $method.'
-              : '$method: $phone',
+    String phone, {
+    bool whatsapp = false,
+  }) async {
+    if (phone.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Add a phone number before using ${whatsapp ? 'WhatsApp' : 'Call'}.',
+          ),
         ),
-      ),
-    );
+      );
+      return;
+    }
+    try {
+      final launched = whatsapp
+          ? await ContactLauncher.openWhatsApp(phone)
+          : await ContactLauncher.call(phone);
+      if (!context.mounted || launched) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not open ${whatsapp ? 'WhatsApp' : 'the phone app'}.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not open ${whatsapp ? 'WhatsApp' : 'the phone app'}: $error',
+          ),
+        ),
+      );
+    }
   }
 }
 

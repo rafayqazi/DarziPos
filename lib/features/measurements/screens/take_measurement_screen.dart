@@ -1,11 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/app_repository.dart';
+import '../../../core/media/local_media_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/screen_components.dart';
 
@@ -24,6 +28,8 @@ class _TakeMeasurementScreenState extends ConsumerState<TakeMeasurementScreen> {
   final Set<String> _postureFlags = {};
   final _fabricGazController = TextEditingController();
   final _notesController = TextEditingController();
+  final _pendingAttachments = <LocalMediaAsset>[];
+  Future<LocalMediaService>? _mediaServiceFuture;
   final Map<String, String> _styles = {
     'collar': 'Ban',
     'pocket': 'Side',
@@ -36,6 +42,8 @@ class _TakeMeasurementScreenState extends ConsumerState<TakeMeasurementScreen> {
   String _unit = 'inch';
   bool _isShrunk = false;
   bool _saving = false;
+  bool _recording = false;
+  bool _measurementSaved = false;
 
   @override
   void initState() {
@@ -51,6 +59,10 @@ class _TakeMeasurementScreenState extends ConsumerState<TakeMeasurementScreen> {
     _fabricGazController.dispose();
     _notesController.dispose();
     _profileController.dispose();
+    final mediaServiceFuture = _mediaServiceFuture;
+    if (mediaServiceFuture != null) {
+      unawaited(mediaServiceFuture.then(_disposeMediaService));
+    }
     super.dispose();
   }
 
@@ -62,6 +74,10 @@ class _TakeMeasurementScreenState extends ConsumerState<TakeMeasurementScreen> {
     if (customers.every((row) => row.customer.id != _customerId)) {
       _customerId = customers.length == 1 ? customers.first.customer.id : null;
     }
+    final latestMeasurementState = _customerId == null
+        ? null
+        : ref.watch(latestMeasurementProvider(_customerId!));
+    final latestMeasurement = latestMeasurementState?.value;
     final templates = templatesState.value ?? const <MeasurementTemplate>[];
     final selectedTemplate =
         templates.where((row) {
@@ -317,20 +333,43 @@ class _TakeMeasurementScreenState extends ConsumerState<TakeMeasurementScreen> {
                   OutlineAction(
                     icon: Icons.add_a_photo_outlined,
                     label: 'Add Design Photo',
-                    onPressed: () => _showAttachmentMessage(context),
+                    onPressed: () => _addImage(
+                      type: 'design_photo',
+                      source: LocalImageSource.gallery,
+                    ),
                   ),
                   OutlineAction(
                     icon: Icons.document_scanner_outlined,
                     label: 'Scan Old Register',
-                    onPressed: () => _showAttachmentMessage(context),
+                    onPressed: () => _addImage(
+                      type: 'register_photo',
+                      source: LocalImageSource.camera,
+                    ),
                   ),
                   OutlineAction(
-                    icon: Icons.mic_none,
-                    label: 'Record Voice Note',
-                    onPressed: () => _showAttachmentMessage(context),
+                    icon: _recording ? Icons.stop : Icons.mic_none,
+                    label: _recording ? 'Stop Recording' : 'Record Voice Note',
+                    onPressed: _toggleVoiceRecording,
                   ),
                 ],
               ),
+              for (final attachment in _pendingAttachments) ...[
+                const SizedBox(height: 10),
+                _PendingMediaCard(
+                  key: ValueKey(attachment.relativePath),
+                  asset: attachment,
+                  mediaServiceFuture: _mediaService,
+                  onRemove: () => _removeAttachment(attachment),
+                ),
+              ],
+              if (latestMeasurement != null) ...[
+                const SizedBox(height: 16),
+                const SectionHeading('Attachments from Previous Naap'),
+                _SavedMeasurementAttachments(
+                  measurementId: latestMeasurement.id,
+                  getMediaService: () => _mediaService,
+                ),
+              ],
             ],
           ),
         ),
@@ -505,8 +544,17 @@ class _TakeMeasurementScreenState extends ConsumerState<TakeMeasurementScreen> {
               fabricGazEstimate: fabricGaz,
               isShrunk: _isShrunk,
               notes: _notesController.text.trim(),
+              attachments: [
+                for (final attachment in _pendingAttachments)
+                  MediaAttachmentDraft(
+                    type: attachment.type,
+                    relativePath: attachment.relativePath,
+                    durationSec: attachment.durationSec,
+                  ),
+              ],
             ),
           );
+      _measurementSaved = true;
       if (mounted) context.pop();
     } catch (error) {
       if (mounted) {
@@ -519,14 +567,231 @@ class _TakeMeasurementScreenState extends ConsumerState<TakeMeasurementScreen> {
     }
   }
 
-  void _showAttachmentMessage(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Media capture is not enabled yet; measurement values are saved offline.',
-        ),
-      ),
+  Future<void> _addImage({
+    required String type,
+    required LocalImageSource source,
+  }) async {
+    try {
+      final service = await _mediaService;
+      final attachment = await service.pickImage(type: type, source: source);
+      if (attachment == null || !mounted) return;
+      setState(() => _pendingAttachments.add(attachment));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not add photo: $error')));
+      }
+    }
+  }
+
+  Future<void> _toggleVoiceRecording() async {
+    try {
+      final service = await _mediaService;
+      if (_recording) {
+        final attachment = await service.stopVoiceNote();
+        if (!mounted) return;
+        setState(() {
+          _recording = false;
+          _pendingAttachments.add(attachment);
+        });
+      } else {
+        await service.startVoiceNote();
+        if (mounted) setState(() => _recording = true);
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not record voice note: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _removeAttachment(LocalMediaAsset attachment) async {
+    try {
+      final service = await _mediaService;
+      await service.deleteAsset(attachment.relativePath);
+      if (mounted) {
+        setState(() => _pendingAttachments.remove(attachment));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not remove attachment: $error')),
+        );
+      }
+    }
+  }
+
+  Future<LocalMediaService> get _mediaService =>
+      _mediaServiceFuture ??= LocalMediaService.forApp();
+
+  Future<void> _disposeMediaService(LocalMediaService service) async {
+    if (!_measurementSaved) {
+      for (final attachment in _pendingAttachments) {
+        await service.deleteAsset(attachment.relativePath);
+      }
+    }
+    await service.dispose();
+  }
+}
+
+class _PendingMediaCard extends StatefulWidget {
+  const _PendingMediaCard({
+    super.key,
+    required this.asset,
+    required this.mediaServiceFuture,
+    this.onRemove,
+  });
+
+  final LocalMediaAsset asset;
+  final Future<LocalMediaService> mediaServiceFuture;
+  final VoidCallback? onRemove;
+
+  @override
+  State<_PendingMediaCard> createState() => _PendingMediaCardState();
+}
+
+class _PendingMediaCardState extends State<_PendingMediaCard> {
+  late final AudioPlayer _player = AudioPlayer();
+  StreamSubscription<void>? _completeSubscription;
+  bool _playing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _completeSubscription = _player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_completeSubscription?.cancel());
+    unawaited(_player.dispose());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<LocalMediaService>(
+      future: widget.mediaServiceFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Text('Could not load attachment: ${snapshot.error}');
+        }
+        if (!snapshot.hasData) {
+          return const LinearProgressIndicator();
+        }
+        final service = snapshot.data!;
+        final isVoiceNote = widget.asset.type == 'voice_note';
+        final path = service.resolvePath(widget.asset.relativePath);
+        return SurfaceCard(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              if (isVoiceNote)
+                IconButton(
+                  tooltip: _playing ? 'Pause voice note' : 'Play voice note',
+                  onPressed: () => _togglePlayback(path),
+                  icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                )
+              else
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.file(
+                    File(path),
+                    width: 64,
+                    height: 64,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox(
+                      width: 64,
+                      height: 64,
+                      child: Icon(Icons.broken_image_outlined),
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  isVoiceNote
+                      ? 'Voice note · ${widget.asset.durationSec ?? 0} sec'
+                      : widget.asset.type == 'register_photo'
+                      ? 'Register photo'
+                      : 'Design photo',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (widget.onRemove != null)
+                IconButton(
+                  tooltip: 'Remove attachment',
+                  onPressed: widget.onRemove,
+                  icon: const Icon(Icons.close),
+                ),
+            ],
+          ),
+        );
+      },
     );
+  }
+
+  Future<void> _togglePlayback(String path) async {
+    try {
+      if (_playing) {
+        await _player.pause();
+        if (mounted) setState(() => _playing = false);
+      } else {
+        await _player.play(DeviceFileSource(path));
+        if (mounted) setState(() => _playing = true);
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not play voice note: $error')),
+        );
+      }
+    }
+  }
+}
+
+class _SavedMeasurementAttachments extends ConsumerWidget {
+  const _SavedMeasurementAttachments({
+    required this.measurementId,
+    required this.getMediaService,
+  });
+
+  final String measurementId;
+  final Future<LocalMediaService> Function() getMediaService;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ref
+        .watch(measurementAttachmentsProvider(measurementId))
+        .when(
+          data: (attachments) {
+            if (attachments.isEmpty) return const SizedBox.shrink();
+            return Column(
+              children: [
+                for (final attachment in attachments) ...[
+                  const SizedBox(height: 8),
+                  _PendingMediaCard(
+                    key: ValueKey(attachment.id),
+                    asset: LocalMediaAsset(
+                      type: attachment.type,
+                      relativePath: attachment.relativePath,
+                      durationSec: attachment.durationSec,
+                    ),
+                    mediaServiceFuture: getMediaService(),
+                  ),
+                ],
+              ],
+            );
+          },
+          error: (error, _) =>
+              Text('Could not load previous attachments: $error'),
+          loading: () => const LinearProgressIndicator(),
+        );
   }
 }
 
