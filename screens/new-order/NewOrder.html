@@ -1,0 +1,361 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Order — DarziPOS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="161f3d08ddd00085===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F5132',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F4EC',
+        'on-primary-container': '#0F5132',
+        'accent': '#D97706',
+        'on-accent': '#111827',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#92400E',
+        'surface': '#F8FAF9',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-subtle': '#334155',
+        'on-surface-muted': '#475569',
+        'outline': '#E5E7EB',
+        'outline-strong': '#CBD5E1',
+        'status-pending': '#64748B',
+        'status-pending-bg': '#F1F5F9',
+        'status-pending-text': '#475569',
+        'status-cutting': '#2563EB',
+        'status-cutting-bg': '#EFF6FF',
+        'status-cutting-text': '#1D4ED8',
+        'status-stitching': '#7C3AED',
+        'status-stitching-bg': '#F5F3FF',
+        'status-stitching-text': '#6D28D9',
+        'status-trial': '#D97706',
+        'status-trial-bg': '#FEF3C7',
+        'status-trial-text': '#92400E',
+        'status-ready': '#16A34A',
+        'status-ready-bg': '#DCFCE7',
+        'status-ready-text': '#15803D',
+        'status-delivered': '#0D9488',
+        'status-delivered-bg': '#CCFBF1',
+        'status-delivered-text': '#0F766E',
+        'status-overdue': '#DC2626',
+        'status-overdue-bg': '#FEE2E2',
+        'status-overdue-text': '#B91C1C',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-margin': '16px',
+        'section': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-surface pb-28">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface-card border-b border-outline px-page-margin py-gutter-md shadow-sm">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <!-- COMPONENT: button-icon -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Go back" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline text-on-surface hover:bg-surface-subtle active:scale-95 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+          </button>
+          <div class="min-w-0 flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface truncate">New Order</h1>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">Order #108 · Al-Madina Tailors</span>
+          </div>
+        </div>
+
+        <span data-design-text-token="label-sm" class="font-label text-label-sm px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container tabular-nums shrink-0">#108</span>
+      </div>
+    </header>
+
+    <!-- Main Form Content -->
+    <main class="flex-1 px-page-margin pt-gutter-lg flex flex-col gap-section">
+
+      <!-- 1. Customer Selector Card -->
+      <section aria-label="Selected customer and measurement profile" class="bg-surface-card border border-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <div class="w-11 h-11 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 font-headline text-label-lg" aria-hidden="true">
+              <span data-design-text-token="label-lg">MB</span>
+            </div>
+            <div class="min-w-0 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Customer</span>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums truncate">Muhammad Bilal • C-104</h2>
+            </div>
+          </div>
+          <button type="button" class="min-h-11 px-3 py-2 rounded-md text-primary font-label text-label-md hover:bg-primary-container shrink-0">
+            <span data-design-text-token="label-md">Change</span>
+          </button>
+        </div>
+
+        <!-- Attached Measurement Profile Link -->
+        <a href="#naap-profile" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-md rounded-md bg-surface border border-outline hover:border-primary transition-colors duration-state-change ease-state-change">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">straighten</span>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Measurement Profile</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Eid 2026 Slim Fit</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">chevron_right</span>
+        </a>
+      </section>
+
+      <!-- 2. Garment Items List -->
+      <section aria-label="Garment items" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Garment Items</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">1 item added</span>
+        </div>
+
+        <!-- Item 1 Card -->
+        <article class="bg-surface-card border border-outline rounded-lg p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-md">
+          <div class="flex items-start gap-gutter-md min-w-0">
+            <span class="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[20px]">checkroom</span>
+            </span>
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <div class="flex items-center gap-gutter-sm flex-wrap">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">2x Shalwar Kameez</h3>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-sm bg-surface-subtle text-on-surface-subtle tabular-nums">Tag #104-A</span>
+              </div>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted tabular-nums">Rs. 1,800 each · Ban Collar</p>
+            </div>
+          </div>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums shrink-0">Rs. 3,600</span>
+        </article>
+
+        <!-- + Add Another Suit Button -->
+        <button type="button" class="w-full min-h-12 px-gutter-lg py-3 rounded-lg bg-surface-card border border-dashed border-primary text-primary flex items-center justify-center gap-gutter-sm font-label text-label-md hover:bg-primary-container transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_circle</span>
+          <span data-design-text-token="label-md">+ Add Another Suit (e.g. Waistcoat)</span>
+        </button>
+      </section>
+
+      <!-- 3. Dates Row & Urgent Order Toggle -->
+      <section aria-label="Order dates and urgency" class="bg-surface-card border border-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-lg">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Schedule &amp; Delivery</h2>
+
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs p-gutter-sm rounded-md bg-surface border border-outline">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Booking Date</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">30 Dec</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs p-gutter-sm rounded-md bg-surface border border-outline">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Trial (Opt.)</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">03 Jan</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs p-gutter-sm rounded-md bg-primary-container border border-primary">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary-container">Delivery Date</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-primary-container tabular-nums">06 Jan</span>
+          </div>
+        </div>
+
+        <!-- Urgent Order Amber Toggle -->
+        <div class="flex items-center justify-between gap-gutter-md pt-gutter-md border-t border-outline">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <span class="w-10 h-10 rounded-md bg-accent-container text-on-accent-container flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[20px]">bolt</span>
+            </span>
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Urgent Order</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Priority mark on Karigar slip</span>
+            </div>
+          </div>
+
+          <button id="urgent-toggle" type="button" role="switch" aria-checked="true" aria-label="Urgent Order" class="relative inline-flex items-center w-12 h-7 rounded-full bg-accent transition-colors duration-state-change ease-state-change shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
+            <span class="urgent-knob inline-block w-5 h-5 rounded-full bg-surface-card shadow-sm translate-x-6 transition-transform duration-state-change ease-state-change"></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. Billing Summary Card -->
+      <section aria-label="Billing summary" class="bg-surface-card border border-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Billing Summary</h2>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Subtotal</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">Rs. 3,600</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Discount</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-status-ready-text tabular-nums">- Rs. 100</span>
+          </div>
+          <div class="flex items-center justify-between pt-gutter-sm border-t border-outline">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Total Bill</span>
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">Rs. 3,500</span>
+          </div>
+        </div>
+
+        <!-- Advance Paid Input -->
+        <div class="flex items-center justify-between gap-gutter-md pt-gutter-sm">
+          <label for="advance-paid" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Advance Paid</label>
+          <div class="flex items-center w-40 rounded-md bg-surface border border-outline-strong overflow-hidden focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
+            <span data-design-text-token="label-md" class="px-3 py-2 bg-surface-subtle border-r border-outline font-label text-label-md text-on-surface-muted">Rs.</span>
+            <input id="advance-paid" type="text" inputmode="numeric" value="1,500" class="w-full min-h-11 px-3 py-2 border-0 bg-surface text-right font-headline text-title-md text-on-surface tabular-nums focus:ring-0">
+          </div>
+        </div>
+
+        <!-- Highlighted Remaining Balance -->
+        <div class="flex items-center justify-between px-gutter-md py-gutter-md rounded-md bg-accent-container text-on-accent-container">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Remaining Balance</span>
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md tabular-nums">Rs. 2,000</span>
+        </div>
+      </section>
+
+      <!-- 5. Payment Method Selector Pills -->
+      <section aria-label="Payment method" class="flex flex-col gap-gutter-md">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Payment Method</h2>
+
+        <div class="flex flex-wrap gap-gutter-sm" id="payment-methods">
+          <button type="button" aria-pressed="true" class="pay-pill inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md shadow-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>
+            <span data-design-text-token="label-md">Cash</span>
+          </button>
+          <button type="button" aria-pressed="false" class="pay-pill inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-full bg-surface-card border border-outline text-on-surface font-label text-label-md hover:border-primary">
+            <span data-design-text-token="label-md">JazzCash</span>
+          </button>
+          <button type="button" aria-pressed="false" class="pay-pill inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-full bg-surface-card border border-outline text-on-surface font-label text-label-md hover:border-primary">
+            <span data-design-text-token="label-md">Easypaisa</span>
+          </button>
+          <button type="button" aria-pressed="false" class="pay-pill inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-full bg-surface-card border border-outline text-on-surface font-label text-label-md hover:border-primary">
+            <span data-design-text-token="label-md">Raast / Bank</span>
+          </button>
+        </div>
+
+        <button type="button" class="w-full min-h-11 px-gutter-lg py-2.5 rounded-md bg-surface-card border border-outline text-on-surface flex items-center justify-center gap-gutter-sm font-label text-label-md hover:border-primary shadow-sm">
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">add_photo_alternate</span>
+          <span data-design-text-token="label-md">Attach Payment Screenshot (Optional)</span>
+        </button>
+      </section>
+
+    </main>
+
+    <!-- Sticky Bottom Action Bar -->
+    <footer class="fixed bottom-0 inset-x-0 z-20 bg-surface-card border-t border-outline px-page-margin py-gutter-md shadow-sm">
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <!-- COMPONENT: button-primary (secondary variant) -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center min-h-12 px-4 py-3 rounded-md bg-primary-container text-on-primary-container font-label hover:opacity-90 active:scale-95 transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Save Order</span>
+        </button>
+
+        <!-- COMPONENT: button-with-icon -->
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-1.5 min-h-12 px-4 py-3 rounded-md bg-primary text-on-primary font-label hover:opacity-90 active:scale-95 transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shadow-sm">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Save &amp; Print Slip</span>
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var urgentBtn = document.getElementById('urgent-toggle');
+      if (urgentBtn) {
+        urgentBtn.addEventListener('click', function () {
+          var checked = urgentBtn.getAttribute('aria-checked') === 'true';
+          var next = !checked;
+          urgentBtn.setAttribute('aria-checked', next ? 'true' : 'false');
+          var knob = urgentBtn.querySelector('.urgent-knob');
+          if (next) {
+            urgentBtn.classList.remove('bg-outline-strong');
+            urgentBtn.classList.add('bg-accent');
+            if (knob) {
+              knob.classList.remove('translate-x-1');
+              knob.classList.add('translate-x-6');
+            }
+          } else {
+            urgentBtn.classList.remove('bg-accent');
+            urgentBtn.classList.add('bg-outline-strong');
+            if (knob) {
+              knob.classList.remove('translate-x-6');
+              knob.classList.add('translate-x-1');
+            }
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

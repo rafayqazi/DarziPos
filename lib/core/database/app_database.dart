@@ -1,0 +1,128 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
+
+import '../constants/app_constants.dart';
+import '../constants/default_templates.dart';
+import 'tables/customer_measurements_table.dart';
+import 'tables/customers_table.dart';
+import 'tables/inventory_items_table.dart';
+import 'tables/karigar_assignments_table.dart';
+import 'tables/karigar_payouts_table.dart';
+import 'tables/karigars_table.dart';
+import 'tables/ledger_entries_table.dart';
+import 'tables/media_attachments_table.dart';
+import 'tables/measurement_templates_table.dart';
+import 'tables/order_item_addons_table.dart';
+import 'tables/order_items_table.dart';
+import 'tables/orders_table.dart';
+import 'tables/payments_table.dart';
+import 'tables/shop_settings_table.dart';
+
+part 'app_database.g.dart';
+
+@DriftDatabase(
+  tables: [
+    ShopSettings,
+    Customers,
+    MeasurementTemplates,
+    CustomerMeasurements,
+    MediaAttachments,
+    Orders,
+    OrderItems,
+    OrderItemAddons,
+    InventoryItems,
+    Payments,
+    Karigars,
+    KarigarAssignments,
+    KarigarPayouts,
+    LedgerEntries,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+
+  @override
+  int get schemaVersion => AppConstants.schemaVersion;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (migrator) async {
+      await migrator.createAll();
+      await _seedBuiltInTemplates();
+    },
+  );
+
+  Future<void> _seedBuiltInTemplates() async {
+    final companions = builtInTemplates.map((template) {
+      final fields = template.fields
+          .map(
+            (field) => {
+              'key': field.key,
+              'labelEn': field.labelEn,
+              'labelUr': field.labelUr,
+              'labelRoman': field.labelRoman,
+              'defaultUnit': field.defaultUnit,
+            },
+          )
+          .toList();
+
+      return MeasurementTemplatesCompanion.insert(
+        garmentName: template.garmentName,
+        gender: template.gender,
+        fieldsJson: jsonEncode(fields),
+        styleOptionsJson: Value(jsonEncode(_defaultStyleOptions)),
+        isBuiltIn: const Value(true),
+      );
+    }).toList();
+
+    await batch((batch) {
+      batch.insertAll(measurementTemplates, companions);
+    });
+  }
+}
+
+const _defaultStyleOptions = [
+  {
+    'key': 'collar',
+    'label': 'Collar',
+    'choices': ['Ban', 'Half-Ban', 'Shirt'],
+  },
+  {
+    'key': 'pocket',
+    'label': 'Pocket',
+    'choices': ['Front', 'Side', 'Double'],
+  },
+  {
+    'key': 'daman',
+    'label': 'Daman',
+    'choices': ['Round', 'Square'],
+  },
+  {
+    'key': 'fitting',
+    'label': 'Fitting',
+    'choices': ['Normal', 'Slim', 'Loose'],
+  },
+];
+
+LazyDatabase _openConnection() {
+  return LazyDatabase(() async {
+    final documentsDirectory = await getApplicationDocumentsDirectory();
+    final file = File(
+      p.join(documentsDirectory.path, AppConstants.databaseFileName),
+    );
+    return NativeDatabase.createInBackground(file);
+  });
+}
+
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final database = AppDatabase();
+  ref.onDispose(database.close);
+  return database;
+});

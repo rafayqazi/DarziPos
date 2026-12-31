@@ -1,0 +1,333 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Print Slip &amp; WhatsApp Receipt — DarziPOS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="161f3d08ddd00085===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F5132',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F4EC',
+        'on-primary-container': '#0F5132',
+        'accent': '#D97706',
+        'on-accent': '#111827',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#92400E',
+        'surface': '#F8FAF9',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-subtle': '#334155',
+        'on-surface-muted': '#475569',
+        'outline': '#E5E7EB',
+        'outline-strong': '#CBD5E1',
+        'status-pending': '#64748B',
+        'status-pending-bg': '#F1F5F9',
+        'status-pending-text': '#475569',
+        'status-cutting': '#2563EB',
+        'status-cutting-bg': '#EFF6FF',
+        'status-cutting-text': '#1D4ED8',
+        'status-stitching': '#7C3AED',
+        'status-stitching-bg': '#F5F3FF',
+        'status-stitching-text': '#6D28D9',
+        'status-trial': '#D97706',
+        'status-trial-bg': '#FEF3C7',
+        'status-trial-text': '#92400E',
+        'status-ready': '#16A34A',
+        'status-ready-bg': '#DCFCE7',
+        'status-ready-text': '#15803D',
+        'status-delivered': '#0D9488',
+        'status-delivered-bg': '#CCFBF1',
+        'status-delivered-text': '#0F766E',
+        'status-overdue': '#DC2626',
+        'status-overdue-bg': '#FEE2E2',
+        'status-overdue-text': '#B91C1C',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-margin': '16px',
+        'section': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-surface pb-44">
+
+    <!-- Modal / Preview Header -->
+    <header class="sticky top-0 z-20 bg-surface-card border-b border-outline px-page-margin py-gutter-md shadow-sm">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div class="min-w-0 flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface truncate">Print Slip &amp; WhatsApp Receipt</h1>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">Order #104 · Ready to print or share</span>
+        </div>
+
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Close receipt preview" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline text-on-surface hover:bg-surface-subtle active:scale-95 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Preview Content -->
+    <main class="flex-1 px-page-margin pt-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- 2-Tab Segmented Switcher -->
+      <div class="grid grid-cols-2 p-1 rounded-md bg-surface-subtle border border-outline" role="tablist" aria-label="Receipt type">
+        <button id="tab-slip" type="button" role="tab" aria-selected="true" aria-controls="panel-slip" class="receipt-tab min-h-11 px-3 py-2 rounded-sm bg-surface-card text-primary font-label text-label-md shadow-sm transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md">Customer Slip (58mm)</span>
+        </button>
+        <button id="tab-tag" type="button" role="tab" aria-selected="false" aria-controls="panel-tag" class="receipt-tab min-h-11 px-3 py-2 rounded-sm text-on-surface-muted font-label text-label-md hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md">Cloth Cutting Tag</span>
+        </button>
+      </div>
+
+      <!-- Panel 1: Customer Slip (58mm Thermal Receipt Mockup) -->
+      <section id="panel-slip" role="tabpanel" aria-labelledby="tab-slip" class="flex justify-center">
+        <div class="w-full max-w-[300px] bg-surface-card border border-outline rounded-md shadow-md px-gutter-lg py-gutter-xl flex flex-col gap-gutter-md">
+
+          <!-- Shop Header -->
+          <div class="flex flex-col items-center text-center gap-gutter-xs pb-gutter-md border-b border-dashed border-outline-strong">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Al-Madina Tailors • Peshawar</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">Ph: +92 300 4829104</span>
+          </div>
+
+          <!-- Order & Customer Meta -->
+          <div class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-dashed border-outline-strong">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Order ID</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">#104</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Customer</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Muhammad Bilal</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Phone</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums">0300-4829104</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Delivery Date</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-primary tabular-nums">06 Jan 2027</span>
+            </div>
+          </div>
+
+          <!-- Itemized Bill -->
+          <div class="flex flex-col gap-gutter-sm pb-gutter-md border-b border-dashed border-outline-strong">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">2x Shalwar Kameez</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums shrink-0">Rs. 3,600</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Discount</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-status-ready-text tabular-nums shrink-0">- Rs. 100</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Advance Paid</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums shrink-0">Rs. 1,500</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Balance Due</span>
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-accent-container tabular-nums shrink-0">Rs. 2,000</span>
+            </div>
+          </div>
+
+          <!-- Scannable QR Code -->
+          <div class="flex flex-col items-center gap-gutter-sm py-gutter-xs">
+            <div class="p-2 bg-surface-card border border-outline rounded-sm" aria-label="QR code for live order status">
+              <svg class="w-24 h-24 text-on-surface" viewBox="0 0 29 29" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M1 1h7v7H1V1zm1 1v5h5V2H2zm1 1h3v3H3V3zM21 1h7v7h-7V1zm1 1v5h5V2h-5zm1 1h3v3h-3V3zM1 21h7v7H1v-7zm1 1v5h5v-5H2zm1 1h3v3H3v-3z"></path>
+                <rect x="10" y="1" width="2" height="2"></rect>
+                <rect x="14" y="1" width="2" height="2"></rect>
+                <rect x="18" y="1" width="1" height="2"></rect>
+                <rect x="10" y="5" width="3" height="2"></rect>
+                <rect x="15" y="4" width="2" height="3"></rect>
+                <rect x="1" y="10" width="2" height="2"></rect>
+                <rect x="5" y="10" width="3" height="2"></rect>
+                <rect x="10" y="10" width="4" height="2"></rect>
+                <rect x="16" y="10" width="3" height="2"></rect>
+                <rect x="21" y="10" width="2" height="3"></rect>
+                <rect x="25" y="10" width="3" height="2"></rect>
+                <rect x="1" y="14" width="3" height="2"></rect>
+                <rect x="6" y="14" width="2" height="3"></rect>
+                <rect x="11" y="14" width="2" height="2"></rect>
+                <rect x="15" y="14" width="4" height="2"></rect>
+                <rect x="21" y="15" width="2" height="2"></rect>
+                <rect x="25" y="14" width="3" height="3"></rect>
+                <rect x="1" y="18" width="2" height="1"></rect>
+                <rect x="5" y="18" width="3" height="1"></rect>
+                <rect x="10" y="18" width="3" height="2"></rect>
+                <rect x="15" y="18" width="2" height="2"></rect>
+                <rect x="19" y="18" width="2" height="3"></rect>
+                <rect x="23" y="18" width="3" height="2"></rect>
+                <rect x="10" y="22" width="2" height="3"></rect>
+                <rect x="14" y="21" width="3" height="2"></rect>
+                <rect x="19" y="23" width="2" height="3"></rect>
+                <rect x="23" y="22" width="3" height="2"></rect>
+                <rect x="12" y="26" width="3" height="2"></rect>
+                <rect x="17" y="26" width="2" height="2"></rect>
+                <rect x="22" y="26" width="4" height="2"></rect>
+              </svg>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Scan for live order status</span>
+          </div>
+
+          <!-- Footer Terms -->
+          <div class="pt-gutter-sm border-t border-dashed border-outline-strong text-center">
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Please bring this slip on delivery</p>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Panel 2: Cloth Cutting Tag (Hidden by default) -->
+      <section id="panel-tag" role="tabpanel" aria-labelledby="tab-tag" hidden class="flex justify-center">
+        <div class="w-full max-w-[300px] bg-surface-card border border-outline rounded-md shadow-md px-gutter-lg py-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between border-b border-dashed border-outline-strong pb-gutter-sm">
+            <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums">Tag #104-A</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-sm bg-accent-container text-on-accent-container">URGENT</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Muhammad Bilal (C-104)</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">2x Shalwar Kameez · Due 06 Jan</span>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-xs p-gutter-sm rounded-sm bg-surface border border-outline tabular-nums">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Lambai: 40.5</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Teera: 18.5</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Bazu: 24.0</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Chaati: 42.0</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Kamar: 38.5</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">Gala: 16.0</span>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Ban Collar · Side Pocket · Normal Fit</span>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Action Buttons -->
+    <footer class="fixed bottom-0 inset-x-0 z-20 bg-surface-card border-t border-outline px-page-margin py-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+      <!-- COMPONENT: button-with-icon -->
+      <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-12 px-5 py-3 rounded-md bg-primary text-on-primary font-label hover:opacity-90 active:scale-95 transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 shadow-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">print</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Print Bluetooth (58mm)</span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button type="button" class="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-md bg-primary-container text-on-primary-container font-label hover:opacity-90 active:scale-95 transition-opacity duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Share PDF on WhatsApp</span>
+        </button>
+        <button type="button" class="inline-flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-md bg-surface border border-outline text-on-surface font-label hover:border-primary active:scale-95 transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">content_cut</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Print Cloth Tag</span>
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var tabSlip = document.getElementById('tab-slip');
+      var tabTag = document.getElementById('tab-tag');
+      var panelSlip = document.getElementById('panel-slip');
+      var panelTag = document.getElementById('panel-tag');
+      if (!tabSlip || !tabTag || !panelSlip || !panelTag) return;
+
+      function activateTab(activeTab, inactiveTab, showPanel, hidePanel) {
+        activeTab.setAttribute('aria-selected', 'true');
+        activeTab.classList.add('bg-surface-card', 'text-primary', 'shadow-sm');
+        activeTab.classList.remove('text-on-surface-muted');
+
+        inactiveTab.setAttribute('aria-selected', 'false');
+        inactiveTab.classList.remove('bg-surface-card', 'text-primary', 'shadow-sm');
+        inactiveTab.classList.add('text-on-surface-muted');
+
+        showPanel.removeAttribute('hidden');
+        hidePanel.setAttribute('hidden', '');
+      }
+
+      tabSlip.addEventListener('click', function () {
+        activateTab(tabSlip, tabTag, panelSlip, panelTag);
+      });
+      tabTag.addEventListener('click', function () {
+        activateTab(tabTag, tabSlip, panelTag, panelSlip);
+      });
+    })();
+  </script>
+
+
+</body></html>

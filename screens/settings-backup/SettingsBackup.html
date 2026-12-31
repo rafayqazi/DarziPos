@@ -1,0 +1,377 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings &amp; Backup — DarziPOS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="161f3d08ddd00085===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F5132',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F4EC',
+        'on-primary-container': '#0F5132',
+        'accent': '#D97706',
+        'on-accent': '#111827',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#92400E',
+        'surface': '#F8FAF9',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-subtle': '#334155',
+        'on-surface-muted': '#475569',
+        'outline': '#E5E7EB',
+        'outline-strong': '#CBD5E1',
+        'status-pending': '#64748B',
+        'status-pending-bg': '#F1F5F9',
+        'status-pending-text': '#475569',
+        'status-cutting': '#2563EB',
+        'status-cutting-bg': '#EFF6FF',
+        'status-cutting-text': '#1D4ED8',
+        'status-stitching': '#7C3AED',
+        'status-stitching-bg': '#F5F3FF',
+        'status-stitching-text': '#6D28D9',
+        'status-trial': '#D97706',
+        'status-trial-bg': '#FEF3C7',
+        'status-trial-text': '#92400E',
+        'status-ready': '#16A34A',
+        'status-ready-bg': '#DCFCE7',
+        'status-ready-text': '#15803D',
+        'status-delivered': '#0D9488',
+        'status-delivered-bg': '#CCFBF1',
+        'status-delivered-text': '#0F766E',
+        'status-overdue': '#DC2626',
+        'status-overdue-bg': '#FEE2E2',
+        'status-overdue-text': '#B91C1C',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-margin': '16px',
+        'section': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-surface pb-10">
+
+    <!-- Contextual Task Flow Header -->
+    <header class="sticky top-0 z-20 bg-surface-card border-b border-outline px-page-margin py-gutter-md shadow-sm">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <!-- COMPONENT: button-icon -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Go back" class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-surface border border-outline text-on-surface hover:bg-surface-subtle active:scale-95 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+          </button>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface truncate">Settings &amp; Backup</h1>
+        </div>
+
+        <span data-design-text-token="label-sm" class="font-label text-label-sm px-2.5 py-1 rounded-full bg-surface-subtle text-on-surface-muted tabular-nums shrink-0">v2.4</span>
+      </div>
+    </header>
+
+    <!-- Main Settings Content -->
+    <main class="flex-1 px-page-margin pt-gutter-lg flex flex-col gap-gutter-xl">
+
+      <!-- Top Cloud Sync Status Card -->
+      <section aria-label="Cloud Sync Status">
+        <div class="bg-surface-card border border-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex items-start gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-status-ready-bg text-status-ready-text flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[26px]" style="font-variation-settings: &#39;FILL&#39; 1;">cloud_done</span>
+            </div>
+
+            <div class="min-w-0 flex-1 flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">All Data Backed Up</h2>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-status-ready-bg text-status-ready-text shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-ready" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Synced</span>
+                </span>
+              </div>
+
+              <p id="last-sync-text" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">Last Sync: 2 mins ago</p>
+              <p data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">Pending Uploads: 0</p>
+            </div>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button id="backup-now-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-12 w-full px-4 py-3 rounded-md bg-primary text-on-primary hover:opacity-90 active:scale-[0.99] transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cloud_upload</span>
+            <span id="backup-btn-label" data-design-text-token="label-lg" class="font-label text-label-lg">Backup Now</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Group 1: Shop & Receipts -->
+      <section aria-label="Shop and Receipts" class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted uppercase tracking-wide px-gutter-xs">Shop &amp; Receipts</h2>
+
+        <div class="bg-surface-card border border-outline rounded-lg divide-y divide-outline shadow-sm">
+
+          <button type="button" class="settings-item w-full min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change rounded-t-lg">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">storefront</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface font-semibold truncate">Shop Profile &amp; Logo</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Al-Madina Tailors • Peshawar</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="settings-item w-full min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-surface-subtle text-on-surface-subtle flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface font-semibold truncate">Slip Terms &amp; Footer</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Please bring this slip on delivery</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="settings-item w-full min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change rounded-b-lg">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-status-cutting-bg text-status-cutting-text flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">print</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface font-semibold truncate">Bluetooth 58mm Printer Setup</span>
+                <div class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-status-ready shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-status-ready-text truncate">Connected: Speed-X</span>
+                </div>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+        </div>
+      </section>
+
+      <!-- Group 2: Language & Defaults -->
+      <section aria-label="Language and Defaults" class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted uppercase tracking-wide px-gutter-xs">Language &amp; Defaults</h2>
+
+        <div class="bg-surface-card border border-outline rounded-lg divide-y divide-outline shadow-sm">
+
+          <button type="button" class="settings-item w-full min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change rounded-t-lg">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">translate</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface font-semibold truncate">App Language</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Roman Urdu</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="settings-item w-full min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-surface-subtle text-on-surface-subtle flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">straighten</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface font-semibold truncate">Default Unit</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Inches</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="settings-item w-full min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change rounded-b-lg">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-status-stitching-bg text-status-stitching-text flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">checkroom</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface font-semibold truncate">Measurement Templates</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Shalwar Kameez, Kurta, Coat</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+        </div>
+      </section>
+
+      <!-- Group 3: Account & Data -->
+      <section aria-label="Account and Data" class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted uppercase tracking-wide px-gutter-xs">Account &amp; Data</h2>
+
+        <div class="bg-surface-card border border-outline rounded-lg divide-y divide-outline shadow-sm">
+
+          <button type="button" class="settings-item w-full min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change rounded-t-lg">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-accent-container text-on-accent-container flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">workspace_premium</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface font-semibold truncate">Subscription Plan</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-accent-container truncate">Free / Pro</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="settings-item w-full min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-status-ready-bg text-status-ready-text flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">table_view</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface font-semibold truncate">Export All Data (Excel)</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Customers, Orders &amp; Khata (.xlsx)</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="settings-item w-full min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-surface-subtle text-on-surface-subtle flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">devices</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface font-semibold truncate">Multi-Device Login</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">1 active shop device</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+          <button type="button" class="settings-item w-full min-h-12 px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md text-left hover:bg-status-overdue-bg/40 transition-colors duration-state-change ease-state-change rounded-b-lg">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-10 h-10 rounded-md bg-status-overdue-bg text-status-overdue-text flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-[20px]">delete_forever</span>
+              </div>
+              <div class="min-w-0 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="body-lg" class="font-body text-body-lg text-status-overdue-text font-semibold truncate">Delete Account</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Permanently erase shop data</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-status-overdue-text shrink-0" aria-hidden="true">chevron_right</span>
+          </button>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Backup Toast -->
+    <div id="settings-toast" role="status" aria-live="polite" class="hidden fixed bottom-6 left-page-margin right-page-margin z-30 rounded-md bg-on-surface text-surface-card px-gutter-lg py-gutter-md shadow-lg flex items-center gap-gutter-sm">
+      <span class="material-symbols-outlined text-[20px] text-status-ready" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+      <span id="settings-toast-text" data-design-text-token="label-md" class="font-label text-label-md truncate">Backup complete</span>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const backupBtn = document.getElementById('backup-now-btn');
+      const backupLabel = document.getElementById('backup-btn-label');
+      const lastSyncText = document.getElementById('last-sync-text');
+      const toast = document.getElementById('settings-toast');
+      const toastText = document.getElementById('settings-toast-text');
+      let timer = null;
+
+      function showToast(msg) {
+        toastText.textContent = msg;
+        toast.classList.remove('hidden');
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => toast.classList.add('hidden'), 2600);
+      }
+
+      backupBtn.addEventListener('click', () => {
+        backupLabel.textContent = 'Backing up...';
+        backupBtn.disabled = true;
+        setTimeout(() => {
+          backupLabel.textContent = 'Backup Now';
+          backupBtn.disabled = false;
+          lastSyncText.textContent = 'Last Sync: Just now';
+          showToast('All shop data backed up safely');
+        }, 700);
+      });
+    })();
+  </script>
+
+
+</body></html>
