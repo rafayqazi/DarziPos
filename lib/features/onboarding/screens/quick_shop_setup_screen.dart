@@ -22,6 +22,7 @@ class _QuickShopSetupScreenState extends ConsumerState<QuickShopSetupScreen> {
   final _dailyLimitController = TextEditingController(text: '15');
   String _city = 'Lahore';
   bool _saving = false;
+  bool _profilePrefillScheduled = false;
 
   static const _cities = [
     'Lahore',
@@ -31,6 +32,7 @@ class _QuickShopSetupScreenState extends ConsumerState<QuickShopSetupScreen> {
     'Faisalabad',
     'Multan',
     'Peshawar',
+    'Quetta',
   ];
 
   @override
@@ -45,6 +47,24 @@ class _QuickShopSetupScreenState extends ConsumerState<QuickShopSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final account = ref.watch(shopSettingsProvider).value;
+    if (!_profilePrefillScheduled &&
+        account?.authPasswordHash != null &&
+        account!.shopName.isNotEmpty) {
+      _profilePrefillScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _shopNameController.text = account.shopName;
+        _ownerNameController.text = account.ownerName;
+        _phoneController.text = account.phone.replaceFirst(
+          RegExp(r'^\+?92\s*'),
+          '',
+        );
+        setState(() {
+          if (_cities.contains(account.city)) _city = account.city;
+        });
+      });
+    }
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -165,8 +185,7 @@ class _QuickShopSetupScreenState extends ConsumerState<QuickShopSetupScreen> {
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
                         labelText: 'Daily suit capacity',
-                        helperText:
-                            'Warn before accepting more suits than your shop can finish in a day.',
+                        helperText: 'Warn before accepting more suits than your shop can finish in a day.',
                         prefixIcon: Icon(Icons.event_available_outlined),
                       ),
                       validator: (value) {
@@ -226,14 +245,16 @@ class _QuickShopSetupScreenState extends ConsumerState<QuickShopSetupScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
-      await ref.read(appRepositoryProvider).saveShopProfile(
-        shopName: _shopNameController.text,
-        ownerName: _ownerNameController.text,
-        phone: '+92 ${_phoneController.text.trim()}',
-        address: _addressController.text,
-        city: _city,
-        dailySuitLimit: int.parse(_dailyLimitController.text),
-      );
+      await ref
+          .read(appRepositoryProvider)
+          .saveShopProfile(
+            shopName: _shopNameController.text,
+            ownerName: _ownerNameController.text,
+            phone: '+92 ${_phoneController.text.trim()}',
+            address: _addressController.text,
+            city: _city,
+            dailySuitLimit: int.parse(_dailyLimitController.text),
+          );
       if (mounted) context.go('/home');
     } catch (error) {
       if (mounted) {

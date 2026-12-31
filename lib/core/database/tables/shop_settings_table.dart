@@ -15,6 +15,8 @@ class ShopSettings extends Table {
   TextColumn get unitDefault => text().withDefault(const Constant('inch'))();
   IntColumn get dailySuitLimit => integer().withDefault(const Constant(15))();
   TextColumn get profitPinHash => text().nullable()();
+  TextColumn get authPasswordHash => text().nullable()();
+  TextColumn get appPinHash => text().nullable()();
   BoolColumn get pinEnabled => boolean().withDefault(const Constant(false))();
   TextColumn get printerMac => text().nullable()();
   IntColumn get printerPaperWidth =>

@@ -6,6 +6,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/app_repository.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/screen_components.dart';
+import '../../../shared/widgets/app_sidebar.dart';
 
 class HomeDashboardScreen extends ConsumerWidget {
   const HomeDashboardScreen({super.key});
@@ -117,6 +118,10 @@ class HomeDashboardScreen extends ConsumerWidget {
           child: ListView(
             children: [
               ShopHeader(
+                title: settings?.shopName.trim().isNotEmpty == true
+                    ? settings!.shopName
+                    : 'Al-Madina Tailors',
+                onOpenDrawer: AppShellScope.maybeOpenDrawer(context),
                 onSearch: () => context.go('/customers'),
                 onSettings: () => context.push('/settings'),
               ),

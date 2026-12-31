@@ -1,17 +1,37 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 
 import 'package:darzipos/app.dart';
 import 'package:darzipos/core/database/app_database.dart';
 import 'package:darzipos/core/database/app_repository.dart';
+import 'package:darzipos/core/security/pin_lock_service.dart';
 
 void main() {
   testWidgets('onboarding screens lead back to the dashboard', (tester) async {
     _setPhoneViewport(tester);
-    await _pumpApp(tester, onboardingDone: false);
+    final database = await _pumpApp(tester, onboardingDone: false);
+    expect(find.text('Login & Dukaan Kholein'), findsOneWidget);
+    await tester.tap(find.text('Signup'));
+    await tester.pumpAndSettle();
+
+    final signupFields = find.byType(TextFormField);
+    await tester.enterText(signupFields.at(0), 'Al-Madina Tailors');
+    await tester.enterText(signupFields.at(1), 'Abdul Rafay');
+    await tester.enterText(signupFields.at(2), '3001234567');
+    await tester.enterText(signupFields.at(3), 'tailor123');
+    await tester.enterText(signupFields.at(4), 'tailor123');
+    await tester.ensureVisible(find.text('Account Banayein & Shuru Karein'));
+    await tester.tap(find.text('Account Banayein & Shuru Karein'));
+    await tester.pumpAndSettle();
+    expect(
+      (await database.select(database.shopSettings).getSingle())
+          .authPasswordHash,
+      isNotNull,
+    );
     expect(find.text('Select Your Language / Zuban Chunein'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -26,12 +46,70 @@ void main() {
     await tester.ensureVisible(find.text('Start Using DarziPOS'));
     await tester.tap(find.text('Start Using DarziPOS'));
     await tester.pumpAndSettle();
-    expect(find.text('Al-Madina Tailors'), findsOneWidget);
+    expect(find.text('Test Tailors'), findsOneWidget);
+    expect(
+      (await database.select(database.shopSettings).getSingle())
+          .authPasswordHash,
+      isNotNull,
+    );
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Settings & Backup'), findsOneWidget);
+
+    await tester.dragUntilVisible(
+      find.text('Quick App PIN'),
+      find.byType(Scrollable).first,
+      const Offset(0, -360),
+    );
+    await tester.tap(find.byType(SwitchListTile).at(1));
+    await tester.pumpAndSettle();
+    final pinFields = find.byType(TextField);
+    await tester.enterText(pinFields.at(0), '7391');
+    await tester.enterText(pinFields.at(1), '7391');
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save PIN'))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.text('Save PIN'));
+    await tester.pumpAndSettle();
+    expect(find.text('Set 4-digit PIN'), findsNothing);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      (await database.select(database.shopSettings).getSingle()).appPinHash,
+      isNotNull,
+    );
+
+    GoRouter.of(tester.element(find.text('Quick App PIN'))).go('/home');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Lock App'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Shop PIN Lagayein'), findsOneWidget);
+
+    for (final digit in '0000'.split('')) {
+      await tester.tap(find.text(digit).last);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Incorrect PIN. Try again.'), findsOneWidget);
+
+    for (final digit in '7391'.split('')) {
+      await tester.tap(find.text(digit).last);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Test Tailors'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('measurement and receipt screens are reachable', (tester) async {
@@ -51,6 +129,29 @@ void main() {
       await database.select(database.customerMeasurements).get(),
       hasLength(1),
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('local login checks the saved shop name and password', (
+    tester,
+  ) async {
+    _setPhoneViewport(tester);
+    final passwordHash = await PinLockService.hashPassword('correct1');
+    await _pumpApp(tester, accountPasswordHash: passwordHash);
+
+    expect(find.text('Login & Dukaan Kholein'), findsOneWidget);
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Existing Tailors');
+    await tester.enterText(fields.at(1), 'incorrect1');
+    await tester.tap(find.text('Login & Dukaan Kholein'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shop name or password is incorrect.'), findsOneWidget);
+
+    await tester.enterText(fields.at(1), 'correct1');
+    await tester.tap(find.text('Login & Dukaan Kholein'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(find.text('Existing Tailors'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -142,6 +243,7 @@ Future<AppDatabase> _pumpApp(
   WidgetTester tester, {
   bool onboardingDone = true,
   bool seedCustomer = false,
+  String? accountPasswordHash,
 }) async {
   final database = AppDatabase(NativeDatabase.memory());
   addTearDown(() async {
@@ -156,6 +258,16 @@ Future<AppDatabase> _pumpApp(
     await (database.update(database.shopSettings)
           ..where((row) => row.isDeleted.equals(false)))
         .write(const ShopSettingsCompanion(onboardingDone: Value(true)));
+  }
+  if (accountPasswordHash != null) {
+    await (database.update(
+      database.shopSettings,
+    )..where((row) => row.isDeleted.equals(false))).write(
+      ShopSettingsCompanion(
+        shopName: const Value('Existing Tailors'),
+        authPasswordHash: Value(accountPasswordHash),
+      ),
+    );
   }
   if (seedCustomer) {
     final customerId = await AppRepository(database)

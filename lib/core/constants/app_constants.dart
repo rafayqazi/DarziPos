@@ -3,5 +3,5 @@ abstract final class AppConstants {
   static const defaultCurrency = 'PKR';
   static const defaultDailySuitLimit = 15;
   static const databaseFileName = 'darzipos.sqlite';
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
 }

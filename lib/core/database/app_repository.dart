@@ -114,6 +114,43 @@ class AppRepository {
     );
   }
 
+  Future<void> registerLocalAccount({
+    required String shopName,
+    required String ownerName,
+    required String phone,
+    required String city,
+    required String passwordHash,
+  }) async {
+    final settings = await ensureShopSettings();
+    if (settings.authPasswordHash != null) {
+      throw StateError('A local account is already registered.');
+    }
+    await (db.update(
+      db.shopSettings,
+    )..where((row) => row.id.equals(settings.id))).write(
+      ShopSettingsCompanion(
+        shopName: Value(shopName.trim()),
+        ownerName: Value(ownerName.trim()),
+        phone: Value(phone.trim()),
+        city: Value(city.trim()),
+        authPasswordHash: Value(passwordHash),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> setAppPinHash(String? pinHash) async {
+    final settings = await ensureShopSettings();
+    await (db.update(
+      db.shopSettings,
+    )..where((row) => row.id.equals(settings.id))).write(
+      ShopSettingsCompanion(
+        appPinHash: Value(pinHash),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
   Future<void> setLanguage(String language) async {
     final settings = await ensureShopSettings();
     await (db.update(

@@ -202,10 +202,15 @@ class ZipBackupService {
       throw const FormatException('Backup manifest is missing.');
     }
     final decodedManifest = jsonDecode(utf8.decode(manifestEntry.content));
+    final schemaVersion = decodedManifest is Map<String, dynamic>
+        ? decodedManifest['schemaVersion']
+        : null;
     if (decodedManifest is! Map<String, dynamic> ||
         decodedManifest['format'] != 'DarziPOSBackup' ||
         decodedManifest['formatVersion'] != _formatVersion ||
-        decodedManifest['schemaVersion'] != AppConstants.schemaVersion ||
+        schemaVersion is! int ||
+        schemaVersion < 1 ||
+        schemaVersion > AppConstants.schemaVersion ||
         decodedManifest['createdAt'] is! String ||
         DateTime.tryParse(decodedManifest['createdAt'] as String) == null ||
         decodedManifest['files'] is! List) {

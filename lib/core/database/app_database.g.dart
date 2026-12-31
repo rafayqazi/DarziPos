@@ -161,6 +161,28 @@ class $ShopSettingsTable extends ShopSettings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _authPasswordHashMeta = const VerificationMeta(
+    'authPasswordHash',
+  );
+  @override
+  late final GeneratedColumn<String> authPasswordHash = GeneratedColumn<String>(
+    'auth_password_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _appPinHashMeta = const VerificationMeta(
+    'appPinHash',
+  );
+  @override
+  late final GeneratedColumn<String> appPinHash = GeneratedColumn<String>(
+    'app_pin_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _pinEnabledMeta = const VerificationMeta(
     'pinEnabled',
   );
@@ -275,6 +297,8 @@ class $ShopSettingsTable extends ShopSettings
     unitDefault,
     dailySuitLimit,
     profitPinHash,
+    authPasswordHash,
+    appPinHash,
     pinEnabled,
     printerMac,
     printerPaperWidth,
@@ -377,6 +401,24 @@ class $ShopSettingsTable extends ShopSettings
         profitPinHash.isAcceptableOrUnknown(
           data['profit_pin_hash']!,
           _profitPinHashMeta,
+        ),
+      );
+    }
+    if (data.containsKey('auth_password_hash')) {
+      context.handle(
+        _authPasswordHashMeta,
+        authPasswordHash.isAcceptableOrUnknown(
+          data['auth_password_hash']!,
+          _authPasswordHashMeta,
+        ),
+      );
+    }
+    if (data.containsKey('app_pin_hash')) {
+      context.handle(
+        _appPinHashMeta,
+        appPinHash.isAcceptableOrUnknown(
+          data['app_pin_hash']!,
+          _appPinHashMeta,
         ),
       );
     }
@@ -504,6 +546,14 @@ class $ShopSettingsTable extends ShopSettings
         DriftSqlType.string,
         data['${effectivePrefix}profit_pin_hash'],
       ),
+      authPasswordHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}auth_password_hash'],
+      ),
+      appPinHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}app_pin_hash'],
+      ),
       pinEnabled: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}pin_enabled'],
@@ -559,6 +609,8 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
   final String unitDefault;
   final int dailySuitLimit;
   final String? profitPinHash;
+  final String? authPasswordHash;
+  final String? appPinHash;
   final bool pinEnabled;
   final String? printerMac;
   final int printerPaperWidth;
@@ -581,6 +633,8 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
     required this.unitDefault,
     required this.dailySuitLimit,
     this.profitPinHash,
+    this.authPasswordHash,
+    this.appPinHash,
     required this.pinEnabled,
     this.printerMac,
     required this.printerPaperWidth,
@@ -607,6 +661,12 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
     map['daily_suit_limit'] = Variable<int>(dailySuitLimit);
     if (!nullToAbsent || profitPinHash != null) {
       map['profit_pin_hash'] = Variable<String>(profitPinHash);
+    }
+    if (!nullToAbsent || authPasswordHash != null) {
+      map['auth_password_hash'] = Variable<String>(authPasswordHash);
+    }
+    if (!nullToAbsent || appPinHash != null) {
+      map['app_pin_hash'] = Variable<String>(appPinHash);
     }
     map['pin_enabled'] = Variable<bool>(pinEnabled);
     if (!nullToAbsent || printerMac != null) {
@@ -640,6 +700,12 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
       profitPinHash: profitPinHash == null && nullToAbsent
           ? const Value.absent()
           : Value(profitPinHash),
+      authPasswordHash: authPasswordHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(authPasswordHash),
+      appPinHash: appPinHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(appPinHash),
       pinEnabled: Value(pinEnabled),
       printerMac: printerMac == null && nullToAbsent
           ? const Value.absent()
@@ -674,6 +740,8 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
       unitDefault: serializer.fromJson<String>(json['unitDefault']),
       dailySuitLimit: serializer.fromJson<int>(json['dailySuitLimit']),
       profitPinHash: serializer.fromJson<String?>(json['profitPinHash']),
+      authPasswordHash: serializer.fromJson<String?>(json['authPasswordHash']),
+      appPinHash: serializer.fromJson<String?>(json['appPinHash']),
       pinEnabled: serializer.fromJson<bool>(json['pinEnabled']),
       printerMac: serializer.fromJson<String?>(json['printerMac']),
       printerPaperWidth: serializer.fromJson<int>(json['printerPaperWidth']),
@@ -701,6 +769,8 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
       'unitDefault': serializer.toJson<String>(unitDefault),
       'dailySuitLimit': serializer.toJson<int>(dailySuitLimit),
       'profitPinHash': serializer.toJson<String?>(profitPinHash),
+      'authPasswordHash': serializer.toJson<String?>(authPasswordHash),
+      'appPinHash': serializer.toJson<String?>(appPinHash),
       'pinEnabled': serializer.toJson<bool>(pinEnabled),
       'printerMac': serializer.toJson<String?>(printerMac),
       'printerPaperWidth': serializer.toJson<int>(printerPaperWidth),
@@ -726,6 +796,8 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
     String? unitDefault,
     int? dailySuitLimit,
     Value<String?> profitPinHash = const Value.absent(),
+    Value<String?> authPasswordHash = const Value.absent(),
+    Value<String?> appPinHash = const Value.absent(),
     bool? pinEnabled,
     Value<String?> printerMac = const Value.absent(),
     int? printerPaperWidth,
@@ -750,6 +822,10 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
     profitPinHash: profitPinHash.present
         ? profitPinHash.value
         : this.profitPinHash,
+    authPasswordHash: authPasswordHash.present
+        ? authPasswordHash.value
+        : this.authPasswordHash,
+    appPinHash: appPinHash.present ? appPinHash.value : this.appPinHash,
     pinEnabled: pinEnabled ?? this.pinEnabled,
     printerMac: printerMac.present ? printerMac.value : this.printerMac,
     printerPaperWidth: printerPaperWidth ?? this.printerPaperWidth,
@@ -780,6 +856,12 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
       profitPinHash: data.profitPinHash.present
           ? data.profitPinHash.value
           : this.profitPinHash,
+      authPasswordHash: data.authPasswordHash.present
+          ? data.authPasswordHash.value
+          : this.authPasswordHash,
+      appPinHash: data.appPinHash.present
+          ? data.appPinHash.value
+          : this.appPinHash,
       pinEnabled: data.pinEnabled.present
           ? data.pinEnabled.value
           : this.pinEnabled,
@@ -821,6 +903,8 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
           ..write('unitDefault: $unitDefault, ')
           ..write('dailySuitLimit: $dailySuitLimit, ')
           ..write('profitPinHash: $profitPinHash, ')
+          ..write('authPasswordHash: $authPasswordHash, ')
+          ..write('appPinHash: $appPinHash, ')
           ..write('pinEnabled: $pinEnabled, ')
           ..write('printerMac: $printerMac, ')
           ..write('printerPaperWidth: $printerPaperWidth, ')
@@ -848,6 +932,8 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
     unitDefault,
     dailySuitLimit,
     profitPinHash,
+    authPasswordHash,
+    appPinHash,
     pinEnabled,
     printerMac,
     printerPaperWidth,
@@ -874,6 +960,8 @@ class ShopSetting extends DataClass implements Insertable<ShopSetting> {
           other.unitDefault == this.unitDefault &&
           other.dailySuitLimit == this.dailySuitLimit &&
           other.profitPinHash == this.profitPinHash &&
+          other.authPasswordHash == this.authPasswordHash &&
+          other.appPinHash == this.appPinHash &&
           other.pinEnabled == this.pinEnabled &&
           other.printerMac == this.printerMac &&
           other.printerPaperWidth == this.printerPaperWidth &&
@@ -898,6 +986,8 @@ class ShopSettingsCompanion extends UpdateCompanion<ShopSetting> {
   final Value<String> unitDefault;
   final Value<int> dailySuitLimit;
   final Value<String?> profitPinHash;
+  final Value<String?> authPasswordHash;
+  final Value<String?> appPinHash;
   final Value<bool> pinEnabled;
   final Value<String?> printerMac;
   final Value<int> printerPaperWidth;
@@ -921,6 +1011,8 @@ class ShopSettingsCompanion extends UpdateCompanion<ShopSetting> {
     this.unitDefault = const Value.absent(),
     this.dailySuitLimit = const Value.absent(),
     this.profitPinHash = const Value.absent(),
+    this.authPasswordHash = const Value.absent(),
+    this.appPinHash = const Value.absent(),
     this.pinEnabled = const Value.absent(),
     this.printerMac = const Value.absent(),
     this.printerPaperWidth = const Value.absent(),
@@ -945,6 +1037,8 @@ class ShopSettingsCompanion extends UpdateCompanion<ShopSetting> {
     this.unitDefault = const Value.absent(),
     this.dailySuitLimit = const Value.absent(),
     this.profitPinHash = const Value.absent(),
+    this.authPasswordHash = const Value.absent(),
+    this.appPinHash = const Value.absent(),
     this.pinEnabled = const Value.absent(),
     this.printerMac = const Value.absent(),
     this.printerPaperWidth = const Value.absent(),
@@ -969,6 +1063,8 @@ class ShopSettingsCompanion extends UpdateCompanion<ShopSetting> {
     Expression<String>? unitDefault,
     Expression<int>? dailySuitLimit,
     Expression<String>? profitPinHash,
+    Expression<String>? authPasswordHash,
+    Expression<String>? appPinHash,
     Expression<bool>? pinEnabled,
     Expression<String>? printerMac,
     Expression<int>? printerPaperWidth,
@@ -993,6 +1089,8 @@ class ShopSettingsCompanion extends UpdateCompanion<ShopSetting> {
       if (unitDefault != null) 'unit_default': unitDefault,
       if (dailySuitLimit != null) 'daily_suit_limit': dailySuitLimit,
       if (profitPinHash != null) 'profit_pin_hash': profitPinHash,
+      if (authPasswordHash != null) 'auth_password_hash': authPasswordHash,
+      if (appPinHash != null) 'app_pin_hash': appPinHash,
       if (pinEnabled != null) 'pin_enabled': pinEnabled,
       if (printerMac != null) 'printer_mac': printerMac,
       if (printerPaperWidth != null) 'printer_paper_width': printerPaperWidth,
@@ -1020,6 +1118,8 @@ class ShopSettingsCompanion extends UpdateCompanion<ShopSetting> {
     Value<String>? unitDefault,
     Value<int>? dailySuitLimit,
     Value<String?>? profitPinHash,
+    Value<String?>? authPasswordHash,
+    Value<String?>? appPinHash,
     Value<bool>? pinEnabled,
     Value<String?>? printerMac,
     Value<int>? printerPaperWidth,
@@ -1044,6 +1144,8 @@ class ShopSettingsCompanion extends UpdateCompanion<ShopSetting> {
       unitDefault: unitDefault ?? this.unitDefault,
       dailySuitLimit: dailySuitLimit ?? this.dailySuitLimit,
       profitPinHash: profitPinHash ?? this.profitPinHash,
+      authPasswordHash: authPasswordHash ?? this.authPasswordHash,
+      appPinHash: appPinHash ?? this.appPinHash,
       pinEnabled: pinEnabled ?? this.pinEnabled,
       printerMac: printerMac ?? this.printerMac,
       printerPaperWidth: printerPaperWidth ?? this.printerPaperWidth,
@@ -1098,6 +1200,12 @@ class ShopSettingsCompanion extends UpdateCompanion<ShopSetting> {
     if (profitPinHash.present) {
       map['profit_pin_hash'] = Variable<String>(profitPinHash.value);
     }
+    if (authPasswordHash.present) {
+      map['auth_password_hash'] = Variable<String>(authPasswordHash.value);
+    }
+    if (appPinHash.present) {
+      map['app_pin_hash'] = Variable<String>(appPinHash.value);
+    }
     if (pinEnabled.present) {
       map['pin_enabled'] = Variable<bool>(pinEnabled.value);
     }
@@ -1144,6 +1252,8 @@ class ShopSettingsCompanion extends UpdateCompanion<ShopSetting> {
           ..write('unitDefault: $unitDefault, ')
           ..write('dailySuitLimit: $dailySuitLimit, ')
           ..write('profitPinHash: $profitPinHash, ')
+          ..write('authPasswordHash: $authPasswordHash, ')
+          ..write('appPinHash: $appPinHash, ')
           ..write('pinEnabled: $pinEnabled, ')
           ..write('printerMac: $printerMac, ')
           ..write('printerPaperWidth: $printerPaperWidth, ')
@@ -10056,6 +10166,8 @@ typedef $$ShopSettingsTableCreateCompanionBuilder =
       Value<String> unitDefault,
       Value<int> dailySuitLimit,
       Value<String?> profitPinHash,
+      Value<String?> authPasswordHash,
+      Value<String?> appPinHash,
       Value<bool> pinEnabled,
       Value<String?> printerMac,
       Value<int> printerPaperWidth,
@@ -10081,6 +10193,8 @@ typedef $$ShopSettingsTableUpdateCompanionBuilder =
       Value<String> unitDefault,
       Value<int> dailySuitLimit,
       Value<String?> profitPinHash,
+      Value<String?> authPasswordHash,
+      Value<String?> appPinHash,
       Value<bool> pinEnabled,
       Value<String?> printerMac,
       Value<int> printerPaperWidth,
@@ -10163,6 +10277,16 @@ class $$ShopSettingsTableFilterComposer
 
   ColumnFilters<String> get profitPinHash => $composableBuilder(
     column: $table.profitPinHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get authPasswordHash => $composableBuilder(
+    column: $table.authPasswordHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get appPinHash => $composableBuilder(
+    column: $table.appPinHash,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10281,6 +10405,16 @@ class $$ShopSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get authPasswordHash => $composableBuilder(
+    column: $table.authPasswordHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get appPinHash => $composableBuilder(
+    column: $table.appPinHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get pinEnabled => $composableBuilder(
     column: $table.pinEnabled,
     builder: (column) => ColumnOrderings(column),
@@ -10376,6 +10510,16 @@ class $$ShopSettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get authPasswordHash => $composableBuilder(
+    column: $table.authPasswordHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get appPinHash => $composableBuilder(
+    column: $table.appPinHash,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get pinEnabled => $composableBuilder(
     column: $table.pinEnabled,
     builder: (column) => column,
@@ -10459,6 +10603,8 @@ class $$ShopSettingsTableTableManager
                 Value<String> unitDefault = const Value.absent(),
                 Value<int> dailySuitLimit = const Value.absent(),
                 Value<String?> profitPinHash = const Value.absent(),
+                Value<String?> authPasswordHash = const Value.absent(),
+                Value<String?> appPinHash = const Value.absent(),
                 Value<bool> pinEnabled = const Value.absent(),
                 Value<String?> printerMac = const Value.absent(),
                 Value<int> printerPaperWidth = const Value.absent(),
@@ -10482,6 +10628,8 @@ class $$ShopSettingsTableTableManager
                 unitDefault: unitDefault,
                 dailySuitLimit: dailySuitLimit,
                 profitPinHash: profitPinHash,
+                authPasswordHash: authPasswordHash,
+                appPinHash: appPinHash,
                 pinEnabled: pinEnabled,
                 printerMac: printerMac,
                 printerPaperWidth: printerPaperWidth,
@@ -10507,6 +10655,8 @@ class $$ShopSettingsTableTableManager
                 Value<String> unitDefault = const Value.absent(),
                 Value<int> dailySuitLimit = const Value.absent(),
                 Value<String?> profitPinHash = const Value.absent(),
+                Value<String?> authPasswordHash = const Value.absent(),
+                Value<String?> appPinHash = const Value.absent(),
                 Value<bool> pinEnabled = const Value.absent(),
                 Value<String?> printerMac = const Value.absent(),
                 Value<int> printerPaperWidth = const Value.absent(),
@@ -10530,6 +10680,8 @@ class $$ShopSettingsTableTableManager
                 unitDefault: unitDefault,
                 dailySuitLimit: dailySuitLimit,
                 profitPinHash: profitPinHash,
+                authPasswordHash: authPasswordHash,
+                appPinHash: appPinHash,
                 pinEnabled: pinEnabled,
                 printerMac: printerMac,
                 printerPaperWidth: printerPaperWidth,

@@ -166,6 +166,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       title: const Text('Profit Privacy PIN'),
                       subtitle: const Text('Lock Khata and profit totals'),
                     ),
+                    if (settings?.authPasswordHash != null) ...[
+                      const Divider(height: 1, indent: 58),
+                      SwitchListTile(
+                        value: settings?.appPinHash != null,
+                        onChanged: _toggleAppPin,
+                        secondary: const Icon(
+                          Icons.password_outlined,
+                          color: AppColors.primary,
+                        ),
+                        title: const Text('Quick App PIN'),
+                        subtitle: const Text(
+                          'Use a 4-digit PIN to lock and unlock the app',
+                        ),
+                      ),
+                    ],
                     const Divider(height: 1, indent: 58),
                     _SettingsTile(
                       icon: Icons.archive_outlined,
@@ -448,91 +463,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _toggleAppPin(bool enabled) async {
+    final settings = await ref.read(appRepositoryProvider).ensureShopSettings();
+    if (!mounted) return;
+    if (enabled) {
+      final pin = await _askForNewPin();
+      if (pin == null || !mounted) return;
+      try {
+        final hash = await PinLockService.hashPin(pin);
+        await ref.read(appRepositoryProvider).setAppPinHash(hash);
+      } catch (error) {
+        _showMessage('Could not save quick app PIN: $error');
+      }
+      return;
+    }
+    final hash = settings.appPinHash;
+    if (hash == null) return;
+    final pin = await _askForCurrentPin();
+    if (pin == null || !mounted) return;
+    if (!await PinLockService.verifyPin(pin, hash)) {
+      _showMessage('Incorrect PIN. App lock remains enabled.');
+      return;
+    }
+    try {
+      await ref.read(appRepositoryProvider).setAppPinHash(null);
+    } catch (error) {
+      _showMessage('Could not disable quick app PIN: $error');
+    }
+  }
+
   Future<String?> _askForNewPin() async {
-    final pinController = TextEditingController();
-    final confirmController = TextEditingController();
-    var valid = false;
-    final pin = await showDialog<String>(
+    return showDialog<String>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Set 4-digit PIN'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: pinController,
-                maxLength: 4,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                onChanged: (_) => setDialogState(
-                  () => valid =
-                      RegExp(r'^\d{4}$').hasMatch(pinController.text) &&
-                      confirmController.text == pinController.text,
-                ),
-                decoration: const InputDecoration(labelText: 'New PIN'),
-              ),
-              TextField(
-                controller: confirmController,
-                maxLength: 4,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                onChanged: (_) => setDialogState(
-                  () => valid =
-                      RegExp(r'^\d{4}$').hasMatch(pinController.text) &&
-                      confirmController.text == pinController.text,
-                ),
-                decoration: const InputDecoration(labelText: 'Confirm PIN'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: valid
-                  ? () => Navigator.pop(context, pinController.text)
-                  : null,
-              child: const Text('Save PIN'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => const _NewPinDialog(),
     );
-    pinController.dispose();
-    confirmController.dispose();
-    return pin;
   }
 
   Future<String?> _askForCurrentPin() async {
-    final controller = TextEditingController();
-    final pin = await showDialog<String>(
+    return showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirm current PIN'),
-        content: TextField(
-          controller: controller,
-          maxLength: 4,
-          keyboardType: TextInputType.number,
-          obscureText: true,
-          decoration: const InputDecoration(labelText: 'Current PIN'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Verify'),
-          ),
-        ],
-      ),
+      builder: (_) => const _CurrentPinDialog(),
     );
-    controller.dispose();
-    return pin;
   }
 
   Future<void> _confirmArchive() async {
@@ -633,6 +604,126 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (mounted) setState(() => _backupBusy = false);
     }
   }
+}
+
+class _NewPinDialog extends StatefulWidget {
+  const _NewPinDialog();
+
+  @override
+  State<_NewPinDialog> createState() => _NewPinDialogState();
+}
+
+class _NewPinDialogState extends State<_NewPinDialog> {
+  final _pinController = TextEditingController();
+  final _confirmController = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _pinController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Set 4-digit PIN'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _pinController,
+            maxLength: 4,
+            keyboardType: TextInputType.number,
+            obscureText: true,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: const InputDecoration(labelText: 'New PIN'),
+          ),
+          TextField(
+            controller: _confirmController,
+            maxLength: 4,
+            keyboardType: TextInputType.number,
+            obscureText: true,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: const InputDecoration(labelText: 'Confirm PIN'),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final pin = _pinController.text;
+            if (!RegExp(r'^\d{4}$').hasMatch(pin)) {
+              setState(() => _error = 'Enter four digits.');
+              return;
+            }
+            if (_confirmController.text != pin) {
+              setState(() => _error = 'PINs do not match.');
+              return;
+            }
+            Navigator.pop(context, pin);
+          },
+          child: const Text('Save PIN'),
+        ),
+      ],
+    );
+  }
+}
+
+class _CurrentPinDialog extends StatefulWidget {
+  const _CurrentPinDialog();
+
+  @override
+  State<_CurrentPinDialog> createState() => _CurrentPinDialogState();
+}
+
+class _CurrentPinDialogState extends State<_CurrentPinDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Confirm current PIN'),
+    content: TextField(
+      controller: _controller,
+      maxLength: 4,
+      keyboardType: TextInputType.number,
+      obscureText: true,
+      decoration: const InputDecoration(labelText: 'Current PIN'),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _controller.text),
+        child: const Text('Verify'),
+      ),
+    ],
+  );
 }
 
 class _LocalBackupCard extends StatelessWidget {

@@ -1,0 +1,236 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login / Welcome — DarziPOS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="161f3d08ddd00085===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F5132',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F4EC',
+        'on-primary-container': '#0F5132',
+        'accent': '#D97706',
+        'on-accent': '#111827',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#92400E',
+        'surface': '#F8FAF9',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-subtle': '#334155',
+        'on-surface-muted': '#475569',
+        'outline': '#E5E7EB',
+        'outline-strong': '#CBD5E1',
+        'status-pending': '#64748B',
+        'status-pending-bg': '#F1F5F9',
+        'status-pending-text': '#475569',
+        'status-cutting': '#2563EB',
+        'status-cutting-bg': '#EFF6FF',
+        'status-cutting-text': '#1D4ED8',
+        'status-stitching': '#7C3AED',
+        'status-stitching-bg': '#F5F3FF',
+        'status-stitching-text': '#6D28D9',
+        'status-trial': '#D97706',
+        'status-trial-bg': '#FEF3C7',
+        'status-trial-text': '#92400E',
+        'status-ready': '#16A34A',
+        'status-ready-bg': '#DCFCE7',
+        'status-ready-text': '#15803D',
+        'status-delivered': '#0D9488',
+        'status-delivered-bg': '#CCFBF1',
+        'status-delivered-text': '#0F766E',
+        'status-overdue': '#DC2626',
+        'status-overdue-bg': '#FEE2E2',
+        'status-overdue-text': '#B91C1C',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-margin': '16px',
+        'section': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col justify-between bg-surface px-page-margin py-gutter-lg gap-gutter-lg">
+
+    <!-- Top Bar: Language Switcher Pill on Top-Right -->
+    <header class="flex items-center justify-end">
+      <button id="lang-pill" type="button" aria-label="Switch language" class="inline-flex items-center gap-1.5 min-h-11 px-3 py-1.5 rounded-full bg-surface-card border border-outline text-on-surface-subtle hover:border-primary transition-colors duration-state-change ease-state-change shadow-sm">
+        <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">translate</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Roman Urdu | اردو | EN</span>
+      </button>
+    </header>
+
+    <!-- Hero & Login Card -->
+    <main class="flex-1 flex flex-col justify-center gap-section">
+
+      <!-- Hero Section -->
+      <section class="flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-16 h-16 rounded-lg bg-primary text-on-primary flex items-center justify-center shadow-sm" aria-hidden="true">
+          <svg class="w-9 h-9" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="10" cy="25" r="3.5" stroke="currentColor" stroke-width="2.2"></circle>
+            <circle cx="10" cy="11" r="3.5" stroke="currentColor" stroke-width="2.2"></circle>
+            <path d="M13 13L26 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+            <path d="M13 23L26 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path>
+            <path d="M29 6L21 14" stroke="#FEF3C7" stroke-width="2" stroke-linecap="round"></path>
+            <path d="M29 6C31.5 8.5 31 13 27.5 16.5C25 19 29 24 26 29" stroke="#FEF3C7" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.5 2.5"></path>
+          </svg>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs max-w-xs">
+          <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-on-surface">DarziPOS</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-pretty">Apni dukaan ab digital chalayein — online ya offline</p>
+        </div>
+      </section>
+
+      <!-- Main White Login Card -->
+      <section aria-label="Shop login" class="bg-surface-card border border-outline rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+
+        <!-- Shop Name Input -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="shop-name-input" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Shop Name</label>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted absolute left-3.5 pointer-events-none" aria-hidden="true">storefront</span>
+            <input id="shop-name-input" type="text" placeholder="e.g. Al-Madina Tailors" class="w-full min-h-12 pl-11 pr-4 py-2.5 rounded-md bg-surface border border-outline-strong text-on-surface font-body text-body-lg placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-primary">
+          </div>
+        </div>
+
+        <!-- Password Input -->
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <label for="password-input" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Password</label>
+            <button type="button" class="text-primary font-label text-label-sm hover:underline">
+              <span data-design-text-token="label-sm">Password bhool gaye?</span>
+            </button>
+          </div>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted absolute left-3.5 pointer-events-none" aria-hidden="true">lock</span>
+            <input id="password-input" type="password" placeholder="Apna password darj karein" class="w-full min-h-12 pl-11 pr-12 py-2.5 rounded-md bg-surface border border-outline-strong text-on-surface font-body text-body-lg placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-primary">
+            <button id="toggle-password" type="button" aria-label="Show password" class="absolute right-1.5 inline-flex items-center justify-center w-10 h-10 rounded-md text-on-surface-muted hover:text-on-surface">
+              <span id="toggle-password-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Button: Login & Dukaan Kholein -->
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-12 w-full px-4 py-3 rounded-md bg-primary text-on-primary hover:opacity-90 active:scale-[0.99] transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Login &amp; Dukaan Kholein</span>
+        </button>
+
+        <!-- Divider: ya phir -->
+        <div class="flex items-center gap-gutter-md py-gutter-xs" aria-hidden="true">
+          <div class="flex-1 h-px bg-outline"></div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">ya phir</span>
+          <div class="flex-1 h-px bg-outline"></div>
+        </div>
+
+        <!-- Ghost/Link Button: Signup -->
+        <button type="button" class="inline-flex items-center justify-center gap-1.5 min-h-11 w-full px-3 py-2 rounded-md text-primary hover:bg-primary-container/60 active:scale-[0.99] transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Signup</span>
+        </button>
+
+      </section>
+
+    </main>
+
+    <!-- Bottom Trust Note -->
+    <footer class="flex items-center justify-center gap-1.5 text-on-surface-muted pt-gutter-sm">
+      <span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm">Aapka data phone par mehfooz rehta hai</span>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const pwInput = document.getElementById('password-input');
+      const toggleBtn = document.getElementById('toggle-password');
+      const toggleIcon = document.getElementById('toggle-password-icon');
+
+      toggleBtn.addEventListener('click', () => {
+        const isHidden = pwInput.type === 'password';
+        pwInput.type = isHidden ? 'text' : 'password';
+        toggleIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+        toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+      });
+    })();
+  </script>
+
+
+</body></html>

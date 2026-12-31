@@ -1,0 +1,339 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sidebar — Expanded Drawer — DarziPOS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="161f3d08ddd00085===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F5132',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F4EC',
+        'on-primary-container': '#0F5132',
+        'accent': '#D97706',
+        'on-accent': '#111827',
+        'accent-container': '#FEF3C7',
+        'on-accent-container': '#92400E',
+        'surface': '#F8FAF9',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-subtle': '#334155',
+        'on-surface-muted': '#475569',
+        'outline': '#E5E7EB',
+        'outline-strong': '#CBD5E1',
+        'status-pending': '#64748B',
+        'status-pending-bg': '#F1F5F9',
+        'status-pending-text': '#475569',
+        'status-cutting': '#2563EB',
+        'status-cutting-bg': '#EFF6FF',
+        'status-cutting-text': '#1D4ED8',
+        'status-stitching': '#7C3AED',
+        'status-stitching-bg': '#F5F3FF',
+        'status-stitching-text': '#6D28D9',
+        'status-trial': '#D97706',
+        'status-trial-bg': '#FEF3C7',
+        'status-trial-text': '#92400E',
+        'status-ready': '#16A34A',
+        'status-ready-bg': '#DCFCE7',
+        'status-ready-text': '#15803D',
+        'status-delivered': '#0D9488',
+        'status-delivered-bg': '#CCFBF1',
+        'status-delivered-text': '#0F766E',
+        'status-overdue': '#DC2626',
+        'status-overdue-bg': '#FEE2E2',
+        'status-overdue-text': '#B91C1C',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'page-margin': '16px',
+        'section': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <!-- Mobile Frame with 280px Expanded Drawer Overlaying Home Dashboard -->
+  <div class="min-h-screen flex bg-surface relative overflow-x-hidden">
+
+    <!-- Expanded Sidebar Drawer (280px wide) -->
+    <aside aria-label="Shop navigation drawer" class="w-[280px] shrink-0 bg-surface-card border-r border-outline flex flex-col justify-between z-10 shadow-lg">
+
+      <!-- Top & Scrollable Groups -->
+      <div class="flex flex-col gap-gutter-md p-gutter-md">
+
+        <!-- 1. Header Section (Emerald Green subtle top card) -->
+        <section class="rounded-lg bg-primary-container border border-primary/15 p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-headline text-label-lg shrink-0" aria-hidden="true">
+                <span data-design-text-token="label-lg">AM</span>
+              </div>
+              <div class="min-w-0 flex flex-col">
+                <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Al-Madina Tailors</h1>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary-container tabular-nums truncate">+92 300 1234567</span>
+              </div>
+            </div>
+
+            <!-- Compact Collapse Button -->
+            <button type="button" aria-label="Collapse sidebar" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-card border border-outline text-primary hover:bg-surface-subtle shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">keyboard_double_arrow_left</span>
+            </button>
+          </div>
+
+          <!-- Offline Status Pill -->
+          <div class="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-full bg-surface-card border border-outline">
+            <span class="w-2 h-2 rounded-full bg-status-ready shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-status-ready-text">100% Offline • Backup: 2h ago</span>
+          </div>
+        </section>
+
+        <!-- 2. Group: WORKSHOP & ALERTS -->
+        <nav aria-label="Workshop and Alerts" class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider px-gutter-sm pt-gutter-xs">Workshop &amp; Alerts</span>
+
+          <a href="#eid-calendar" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center justify-between gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">calendar_month</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md truncate">Daily Capacity / Eid</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-accent-container text-on-accent-container tabular-nums shrink-0">12/15</span>
+          </a>
+
+          <a href="#unclaimed" aria-current="page" class="min-h-11 px-gutter-sm py-2 rounded-full bg-primary-container text-on-primary-container flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-primary shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">inventory_2</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md truncate">Unclaimed Suits (30d+)</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-status-overdue text-on-primary tabular-nums shrink-0">4</span>
+          </a>
+
+          <a href="#scan-qr" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">qr_code_scanner</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md truncate">Scan QR Cloth Tag</span>
+          </a>
+
+          <a href="#shaadi-bulk" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">groups</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md truncate">Family / Shaadi Bulk</span>
+          </a>
+        </nav>
+
+        <!-- 3. Group: SHOP TOOLS -->
+        <nav aria-label="Shop Tools" class="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-outline">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider px-gutter-sm pt-gutter-xs">Shop Tools</span>
+
+          <a href="#templates" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">straighten</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md truncate">Desi Naap Templates</span>
+          </a>
+
+          <a href="#stock" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center justify-between gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true"> spool</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md truncate">Material &amp; Lace Stock</span>
+            </div>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-container text-on-accent-container shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">2 low</span>
+            </span>
+          </a>
+
+          <a href="#udhaar" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center justify-between gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">receipt_long</span>
+              <div class="min-w-0 flex flex-col">
+                <span data-design-text-token="label-md" class="font-label text-label-md truncate">Pending Udhaar List</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-accent-container tabular-nums">Rs. 24,500</span>
+              </div>
+            </div>
+          </a>
+
+          <a href="#recall" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">history</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md truncate">Inactive Customers (6m+)</span>
+          </a>
+        </nav>
+
+        <!-- 4. Group: PRINT & BACKUP -->
+        <nav aria-label="Print and Backup" class="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-outline">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider px-gutter-sm pt-gutter-xs">Print &amp; Backup</span>
+
+          <a href="#printer" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center justify-between gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">print</span>
+              <div class="min-w-0 flex flex-col">
+                <span data-design-text-token="label-md" class="font-label text-label-md truncate">Bluetooth 58mm Printer</span>
+                <div class="inline-flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-status-ready" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-status-ready-text">Speed-X Ready</span>
+                </div>
+              </div>
+            </div>
+          </a>
+
+          <a href="#backup" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">folder_zip</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md truncate">Local Backup &amp; Restore (.zip)</span>
+          </a>
+
+          <a href="#export" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">ios_share</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md truncate">Export Reports (Excel / PDF)</span>
+          </a>
+        </nav>
+
+        <!-- 5. Group: PREFERENCES -->
+        <nav aria-label="Preferences" class="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-outline">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider px-gutter-sm pt-gutter-xs">Preferences</span>
+
+          <a href="#language" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center justify-between gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">translate</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md truncate">App Language</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-surface-subtle text-on-surface-subtle shrink-0">Roman Urdu</span>
+          </a>
+
+          <div class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">lock</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Privacy PIN Lock</span>
+            </div>
+            <button id="pin-toggle" type="button" role="switch" aria-checked="true" aria-label="Toggle Privacy PIN Lock" class="w-10 h-6 rounded-full bg-primary p-0.5 flex items-center justify-end transition-colors duration-state-change ease-state-change shrink-0">
+              <span class="w-5 h-5 rounded-full bg-on-primary shadow-sm"></span>
+            </button>
+          </div>
+
+          <a href="#settings" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md truncate">Settings &amp; Slip Terms</span>
+          </a>
+
+          <a href="#help" class="min-h-11 px-gutter-sm py-2 rounded-full flex items-center gap-gutter-sm text-on-surface hover:bg-primary-container/50 transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-muted shrink-0" aria-hidden="true">play_circle</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md truncate">Help &amp; Video Guides</span>
+          </a>
+        </nav>
+
+      </div>
+
+      <!-- Drawer Footer -->
+      <footer class="p-gutter-md border-t border-outline bg-surface flex items-center justify-between gap-gutter-sm">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">DarziPOS v1.0 • Offline</span>
+        <button type="button" class="inline-flex items-center gap-1 min-h-11 px-3 py-1.5 rounded-full bg-status-overdue-bg text-status-overdue-text hover:opacity-90 active:scale-95 transition-opacity duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Lock App</span>
+        </button>
+      </footer>
+
+    </aside>
+
+    <!-- Dimmed Home Dashboard Overlay Backdrop (remaining 110px) -->
+    <div class="flex-1 bg-on-surface/30 p-gutter-md flex flex-col gap-gutter-md select-none" aria-hidden="true">
+      <div class="bg-surface-card/90 rounded-lg p-gutter-sm border border-outline flex flex-col gap-gutter-xs">
+        <div class="h-3 w-16 rounded bg-outline"></div>
+        <div class="h-5 w-20 rounded bg-primary/30"></div>
+      </div>
+      <div class="bg-surface-card/90 rounded-lg p-gutter-sm border border-outline flex flex-col gap-gutter-xs">
+        <div class="h-3 w-14 rounded bg-outline"></div>
+        <div class="h-5 w-16 rounded bg-accent/30"></div>
+      </div>
+      <div class="bg-surface-card/90 rounded-lg p-gutter-sm border border-outline flex flex-col gap-gutter-xs">
+        <div class="h-3 w-16 rounded bg-outline"></div>
+        <div class="h-3 w-12 rounded bg-outline"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const pinToggle = document.getElementById('pin-toggle');
+      pinToggle.addEventListener('click', () => {
+        const isOn = pinToggle.getAttribute('aria-checked') === 'true';
+        pinToggle.setAttribute('aria-checked', String(!isOn));
+        if (isOn) {
+          pinToggle.classList.remove('bg-primary', 'justify-end');
+          pinToggle.classList.add('bg-outline-strong', 'justify-start');
+        } else {
+          pinToggle.classList.remove('bg-outline-strong', 'justify-start');
+          pinToggle.classList.add('bg-primary', 'justify-end');
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

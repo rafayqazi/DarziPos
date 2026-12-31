@@ -42,7 +42,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Al-Madina Tailors'), findsOneWidget);
+    expect(find.text('Test Tailors'), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(5));
     expect(tester.takeException(), isNull);
 

@@ -106,4 +106,60 @@ void main() {
       await database.close();
     },
   );
+
+  test('restores version 1 backups through the schema migration', () async {
+    final databaseFile = File(
+      p.join(documents.path, AppConstants.databaseFileName),
+    );
+    final database = AppDatabase(NativeDatabase(databaseFile));
+    await AppRepository(database).ensureShopSettings();
+    final backup = await service.createBackup(database);
+    await database.close();
+
+    final legacyDatabaseFile = File(p.join(output.path, 'legacy.sqlite'));
+    await databaseFile.copy(legacyDatabaseFile.path);
+    final legacyDatabase = AppDatabase(NativeDatabase(legacyDatabaseFile));
+    await legacyDatabase.customStatement(
+      'ALTER TABLE shop_settings DROP COLUMN auth_password_hash',
+    );
+    await legacyDatabase.customStatement(
+      'ALTER TABLE shop_settings DROP COLUMN app_pin_hash',
+    );
+    await legacyDatabase.customStatement('PRAGMA user_version = 1');
+    await legacyDatabase.close();
+
+    final archive = ZipDecoder().decodeBytes(await backup.readAsBytes());
+    final versionOneArchive = Archive();
+    for (final entry in archive.files.where((entry) => entry.isFile)) {
+      if (entry.name == 'manifest.json') {
+        final manifest =
+            jsonDecode(utf8.decode(entry.content)) as Map<String, dynamic>;
+        manifest['schemaVersion'] = 1;
+        versionOneArchive.addFile(
+          ArchiveFile.string('manifest.json', jsonEncode(manifest)),
+        );
+      } else if (entry.name == AppConstants.databaseFileName) {
+        final content = await legacyDatabaseFile.readAsBytes();
+        versionOneArchive.addFile(
+          ArchiveFile(entry.name, content.length, content),
+        );
+      } else {
+        versionOneArchive.addFile(entry);
+      }
+    }
+    final versionOneBackup = File(p.join(output.path, 'version-one.zip'));
+    await versionOneBackup.writeAsBytes(ZipEncoder().encode(versionOneArchive));
+
+    final currentDatabase = AppDatabase(NativeDatabase(databaseFile));
+    await service.restoreBackup(
+      backupFile: versionOneBackup,
+      currentDatabase: currentDatabase,
+    );
+
+    final restored = AppDatabase(NativeDatabase(databaseFile));
+    final settings = await restored.select(restored.shopSettings).getSingle();
+    expect(settings.authPasswordHash, isNull);
+    expect(settings.appPinHash, isNull);
+    await restored.close();
+  });
 }

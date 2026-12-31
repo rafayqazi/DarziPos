@@ -63,6 +63,12 @@ class AppDatabase extends _$AppDatabase {
       await _seedBuiltInTemplates();
       await into(shopSettings).insert(const ShopSettingsCompanion());
     },
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) {
+        await migrator.addColumn(shopSettings, shopSettings.authPasswordHash);
+        await migrator.addColumn(shopSettings, shopSettings.appPinHash);
+      }
+    },
   );
 
   Future<void> _seedBuiltInTemplates() async {

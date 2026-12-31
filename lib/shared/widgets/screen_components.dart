@@ -28,12 +28,14 @@ class ScreenContent extends StatelessWidget {
 class ShopHeader extends StatelessWidget {
   const ShopHeader({
     this.title = 'Al-Madina Tailors',
+    this.onOpenDrawer,
     this.onSearch,
     this.onSettings,
     super.key,
   });
 
   final String title;
+  final VoidCallback? onOpenDrawer;
   final VoidCallback? onSearch;
   final VoidCallback? onSettings;
 
@@ -42,6 +44,12 @@ class ShopHeader extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
+        if (onOpenDrawer != null)
+          IconButton(
+            onPressed: onOpenDrawer,
+            tooltip: 'Open navigation menu',
+            icon: const Icon(Icons.menu),
+          ),
         Container(
           width: 48,
           height: 48,

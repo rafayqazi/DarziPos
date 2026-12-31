@@ -5,8 +5,9 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final khataUnlockedProvider =
-    NotifierProvider<KhataUnlockController, bool>(KhataUnlockController.new);
+final khataUnlockedProvider = NotifierProvider<KhataUnlockController, bool>(
+  KhataUnlockController.new,
+);
 
 class KhataUnlockController extends Notifier<bool> {
   @override
@@ -26,28 +27,52 @@ class PinLockService {
     if (!RegExp(r'^\d{4}$').hasMatch(pin)) {
       throw ArgumentError.value(pin, 'pin', 'PIN must contain four digits.');
     }
-    final random = Random.secure();
-    final salt = List<int>.generate(16, (_) => random.nextInt(256));
-    final digest = _pbkdf2(pin, salt);
-    return 'pbkdf2-sha256:$_iterations:${_hex(salt)}:${_hex(digest)}';
+    return _hashSecret(pin);
   }
 
   static Future<bool> verifyPin(String pin, String storedHash) async {
+    if (!RegExp(r'^\d{4}$').hasMatch(pin)) return false;
+    return _verifySecret(pin, storedHash);
+  }
+
+  static Future<String> hashPassword(String password) async {
+    if (password.length < 6) {
+      throw ArgumentError.value(
+        password,
+        'password',
+        'Password must contain at least six characters.',
+      );
+    }
+    return _hashSecret(password);
+  }
+
+  static Future<bool> verifyPassword(String password, String storedHash) async {
+    if (password.length < 6) return false;
+    return _verifySecret(password, storedHash);
+  }
+
+  static Future<String> _hashSecret(String secret) async {
+    final random = Random.secure();
+    final salt = List<int>.generate(16, (_) => random.nextInt(256));
+    final digest = _pbkdf2(secret, salt);
+    return 'pbkdf2-sha256:$_iterations:${_hex(salt)}:${_hex(digest)}';
+  }
+
+  static Future<bool> _verifySecret(String secret, String storedHash) async {
     final parts = storedHash.split(':');
     if (parts.length != 4 ||
         parts[0] != 'pbkdf2-sha256' ||
-        int.tryParse(parts[1]) != _iterations ||
-        !RegExp(r'^\d{4}$').hasMatch(pin)) {
+        int.tryParse(parts[1]) != _iterations) {
       return false;
     }
     final salt = _decodeHex(parts[2]);
     final expected = _decodeHex(parts[3]);
     if (salt == null || expected == null || expected.length != 32) return false;
-    return _constantTimeEquals(_pbkdf2(pin, salt), expected);
+    return _constantTimeEquals(_pbkdf2(secret, salt), expected);
   }
 
-  static List<int> _pbkdf2(String pin, List<int> salt) {
-    final hmac = Hmac(sha256, utf8.encode(pin));
+  static List<int> _pbkdf2(String secret, List<int> salt) {
+    final hmac = Hmac(sha256, utf8.encode(secret));
     var block = hmac.convert([...salt, 0, 0, 0, 1]).bytes;
     final derived = Uint8List.fromList(block);
     for (var iteration = 1; iteration < _iterations; iteration++) {
