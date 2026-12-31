@@ -103,9 +103,23 @@ class LanguageSelectionScreen extends ConsumerWidget {
                         detail: language.detail,
                         avatar: language.avatar,
                         selected: selectedLocale == language.locale,
-                        onTap: () => ref
-                            .read(localeProvider.notifier)
-                            .setLocale(language.locale),
+                        onTap: () async {
+                          try {
+                            await ref
+                                .read(localeProvider.notifier)
+                                .setLocale(language.locale);
+                          } catch (error) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Could not save language setting: $error',
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        },
                       ),
                       const SizedBox(height: 10),
                     ],

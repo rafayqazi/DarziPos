@@ -1,17 +1,21 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/database/app_repository.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/screen_components.dart';
 
-class NewOrderScreen extends StatefulWidget {
-  const NewOrderScreen({super.key});
+class NewOrderScreen extends ConsumerStatefulWidget {
+  const NewOrderScreen({super.key, this.customerId});
+
+  final String? customerId;
 
   @override
-  State<NewOrderScreen> createState() => _NewOrderScreenState();
+  ConsumerState<NewOrderScreen> createState() => _NewOrderScreenState();
 }
 
-class _NewOrderScreenState extends State<NewOrderScreen> {
+class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
   final _advanceController = TextEditingController(text: '1500');
   final _discountController = TextEditingController(text: '100');
   final List<_GarmentLine> _items = [
@@ -19,9 +23,20 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
   ];
   String _paymentMethod = 'Cash';
   bool _urgent = true;
-  DateTime _bookingDate = DateTime(2026, 12, 30);
-  DateTime _trialDate = DateTime(2027, 1, 3);
-  DateTime _dueDate = DateTime(2027, 1, 6);
+  late DateTime _bookingDate = DateTime.now();
+  late DateTime _trialDate = DateTime.now().add(const Duration(days: 3));
+  late DateTime _dueDate = DateTime.now().add(const Duration(days: 7));
+  String? _customerId;
+  int _dueSuits = 0;
+  DateTime? _nextOpenDate;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _customerId = widget.customerId;
+    _refreshCapacity();
+  }
 
   double get _subtotal =>
       _items.fold(0, (total, item) => total + item.quantity * item.price);
@@ -39,6 +54,15 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final customersState = ref.watch(customersProvider);
+    final customers = customersState.value ?? const <CustomerSummary>[];
+    final settings = ref.watch(shopSettingsProvider).value;
+    final customerId = customers.any((row) => row.customer.id == _customerId)
+        ? _customerId
+        : customers.length == 1
+        ? customers.first.customer.id
+        : null;
+
     return Scaffold(
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -46,14 +70,14 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
           children: [
             Expanded(
               child: OutlinedButton(
-                onPressed: () => _saveOrder(context, print: false),
+                onPressed: _saving ? null : () => _saveOrder(print: false),
                 child: const Text('Save Order'),
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: FilledButton.icon(
-                onPressed: () => _saveOrder(context, print: true),
+                onPressed: _saving ? null : () => _saveOrder(print: true),
                 icon: const Icon(Icons.print_outlined),
                 label: const Text('Save & Print Slip'),
               ),
@@ -82,45 +106,15 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                        const Text('Order #108 · Al-Madina Tailors'),
+                        Text('Order #${settings?.nextOrderNumber ?? 104}'),
                       ],
                     ),
                   ),
-                  const StatusPill('#108'),
+                  StatusPill('#${settings?.nextOrderNumber ?? 104}'),
                 ],
               ),
               const SizedBox(height: 12),
-              SurfaceCard(
-                child: Row(
-                  children: [
-                    const CircleAvatar(
-                      backgroundColor: AppColors.primarySoft,
-                      foregroundColor: AppColors.primary,
-                      child: Text('MB'),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Customer',
-                            style: TextStyle(color: Colors.black54),
-                          ),
-                          Text(
-                            'Muhammad Bilal • C-104',
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => context.go('/customers'),
-                      child: const Text('Change'),
-                    ),
-                  ],
-                ),
-              ),
+              _customerSelector(context, customersState, customers, customerId),
               const SizedBox(height: 10),
               SurfaceCard(
                 padding: const EdgeInsets.symmetric(
@@ -128,7 +122,11 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                   vertical: 12,
                 ),
                 child: InkWell(
-                  onTap: () => context.push('/measurements/new'),
+                  onTap: () => context.push(
+                    _customerId == null
+                        ? '/measurements/new'
+                        : '/measurements/new?customerId=${Uri.encodeComponent(_customerId!)}',
+                  ),
                   child: const Row(
                     children: [
                       Icon(Icons.straighten, color: AppColors.primary),
@@ -207,10 +205,20 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
                   );
                 },
               ),
-              if (_dueDate.day == 6 && _dueDate.month == 1)
+              if (_dueSuits >= (settings?.dailySuitLimit ?? 15))
                 const Padding(
                   padding: EdgeInsets.only(top: 10),
                   child: _CapacityWarning(),
+                ),
+              if (_dueSuits >= (settings?.dailySuitLimit ?? 15))
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    _nextOpenDate == null
+                        ? '$_dueSuits suits are already due that day (limit ${settings?.dailySuitLimit ?? 15}).'
+                        : '$_dueSuits suits are already due that day (limit ${settings?.dailySuitLimit ?? 15}). Next open date: ${_formatDate(_nextOpenDate!)}.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
               const SizedBox(height: 12),
               SwitchListTile(
@@ -331,7 +339,7 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
     final date = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(2026),
+      firstDate: DateTime(2020),
       lastDate: DateTime(2035),
     );
     if (date == null || !mounted) return;
@@ -343,16 +351,168 @@ class _NewOrderScreenState extends State<NewOrderScreen> {
           _trialDate = date;
         default:
           _dueDate = date;
+          _dueSuits = 0;
+          _nextOpenDate = null;
       }
     });
+    if (target == 'due') _refreshCapacity();
   }
 
-  void _saveOrder(BuildContext context, {required bool print}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Order saved with $_paymentMethod payment.')),
+  Widget _customerSelector(
+    BuildContext context,
+    AsyncValue<List<CustomerSummary>> state,
+    List<CustomerSummary> customers,
+    String? selectedId,
+  ) {
+    return SurfaceCard(
+      child: state.when(
+        data: (_) {
+          if (customers.isEmpty) {
+            return Row(
+              children: [
+                const Expanded(
+                  child: Text('Add a customer before creating an order.'),
+                ),
+                TextButton(
+                  onPressed: () => context.go('/customers'),
+                  child: const Text('Add customer'),
+                ),
+              ],
+            );
+          }
+          return DropdownButtonFormField<String>(
+            initialValue: selectedId,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Customer',
+              prefixIcon: Icon(Icons.person_outline),
+            ),
+            items: [
+              for (final summary in customers)
+                DropdownMenuItem(
+                  value: summary.customer.id,
+                  child: Text(
+                    '${summary.customer.fullName} • ${summary.customer.customCode}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: (value) => setState(() => _customerId = value),
+          );
+        },
+        error: (error, _) => Text('Could not load customers: $error'),
+        loading: () => const LinearProgressIndicator(),
+      ),
     );
-    if (print) context.push('/orders/receipt');
   }
+
+  Future<void> _refreshCapacity() async {
+    try {
+      final repository = ref.read(appRepositoryProvider);
+      final settings = await repository.ensureShopSettings();
+      final limit = settings.dailySuitLimit;
+      final count = await repository.countActiveSuitsDue(_dueDate);
+      DateTime? nextOpenDate;
+      if (count >= limit) {
+        for (var offset = 1; offset <= 60; offset++) {
+          final candidate = _dueDate.add(Duration(days: offset));
+          if (await repository.countActiveSuitsDue(candidate) < limit) {
+            nextOpenDate = candidate;
+            break;
+          }
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _dueSuits = count;
+        _nextOpenDate = nextOpenDate;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not check daily capacity: $error')),
+      );
+    }
+  }
+
+  Future<void> _saveOrder({required bool print}) async {
+    final availableCustomers = ref.read(customersProvider).value;
+    final customerId =
+        _customerId ??
+        (availableCustomers?.length == 1
+            ? availableCustomers!.first.customer.id
+            : null);
+    if (customerId == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Select a customer first.')));
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final orderId = await ref
+          .read(appRepositoryProvider)
+          .createOrder(
+            OrderDraft(
+              customerId: customerId,
+              bookingDate: _bookingDate,
+              trialDate: _trialDate,
+              dueDate: _dueDate,
+              isUrgent: _urgent,
+              discount: _discount,
+              initialPayment: _advance,
+              paymentMethod: switch (_paymentMethod) {
+                'JazzCash' => 'jazzcash',
+                'Easypaisa' => 'easypaisa',
+                'Raast / Bank' => 'raast',
+                _ => 'cash',
+              },
+              items: [
+                for (final item in _items)
+                  OrderItemDraft(
+                    garmentName: item.name,
+                    quantity: item.quantity,
+                    unitPrice: item.price,
+                  ),
+              ],
+            ),
+          );
+      if (!mounted) return;
+      if (print) {
+        context.push('/orders/receipt?orderId=$orderId');
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Order saved on this device.')),
+        );
+        context.go('/orders');
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not save order: $error')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String _formatDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')} ${_month(date.month)} ${date.year}';
+
+  String _month(int month) => const [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ][month - 1];
 }
 
 class _GarmentLine {

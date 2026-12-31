@@ -48,14 +48,20 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
+  Future<void>? _closeFuture;
+
   @override
   int get schemaVersion => AppConstants.schemaVersion;
+
+  @override
+  Future<void> close() => _closeFuture ??= super.close();
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) async {
       await migrator.createAll();
       await _seedBuiltInTemplates();
+      await into(shopSettings).insert(const ShopSettingsCompanion());
     },
   );
 

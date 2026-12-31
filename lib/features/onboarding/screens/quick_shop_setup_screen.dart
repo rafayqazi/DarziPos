@@ -1,21 +1,27 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/database/app_repository.dart';
 import '../../../core/theme/app_colors.dart';
 
-class QuickShopSetupScreen extends StatefulWidget {
+class QuickShopSetupScreen extends ConsumerStatefulWidget {
   const QuickShopSetupScreen({super.key});
 
   @override
-  State<QuickShopSetupScreen> createState() => _QuickShopSetupScreenState();
+  ConsumerState<QuickShopSetupScreen> createState() =>
+      _QuickShopSetupScreenState();
 }
 
-class _QuickShopSetupScreenState extends State<QuickShopSetupScreen> {
+class _QuickShopSetupScreenState extends ConsumerState<QuickShopSetupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _shopNameController = TextEditingController(text: 'Al-Madina Tailors');
-  final _phoneController = TextEditingController(text: '300 4829104');
+  final _shopNameController = TextEditingController();
+  final _ownerNameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _dailyLimitController = TextEditingController(text: '15');
   String _city = 'Lahore';
-  bool _sendOtp = true;
+  bool _saving = false;
 
   static const _cities = [
     'Lahore',
@@ -30,7 +36,10 @@ class _QuickShopSetupScreenState extends State<QuickShopSetupScreen> {
   @override
   void dispose() {
     _shopNameController.dispose();
+    _ownerNameController.dispose();
     _phoneController.dispose();
+    _addressController.dispose();
+    _dailyLimitController.dispose();
     super.dispose();
   }
 
@@ -100,6 +109,19 @@ class _QuickShopSetupScreenState extends State<QuickShopSetupScreen> {
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
+                      controller: _ownerNameController,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Owner Name',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Enter the owner name'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
                       decoration: const InputDecoration(
@@ -112,6 +134,15 @@ class _QuickShopSetupScreenState extends State<QuickShopSetupScreen> {
                           value == null || value.trim().length < 10
                           ? 'Enter a valid mobile number'
                           : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _addressController,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: const InputDecoration(
+                        labelText: 'Shop Address (optional)',
+                        prefixIcon: Icon(Icons.location_on_outlined),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
@@ -129,15 +160,21 @@ class _QuickShopSetupScreenState extends State<QuickShopSetupScreen> {
                       },
                     ),
                     const SizedBox(height: 14),
-                    SwitchListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                      value: _sendOtp,
-                      onChanged: (value) => setState(() => _sendOtp = value),
-                      title: const Text('Send OTP via WhatsApp'),
-                      subtitle: const Text(
-                        'Verify shop number without SMS delay',
+                    TextFormField(
+                      controller: _dailyLimitController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Daily suit capacity',
+                        helperText:
+                            'Warn before accepting more suits than your shop can finish in a day.',
+                        prefixIcon: Icon(Icons.event_available_outlined),
                       ),
-                      secondary: const Icon(Icons.chat_outlined),
+                      validator: (value) {
+                        final limit = int.tryParse(value ?? '');
+                        return limit == null || limit < 1 || limit > 1000
+                            ? 'Enter a limit from 1 to 1000'
+                            : null;
+                      },
                     ),
                     const SizedBox(height: 8),
                     Container(
@@ -167,14 +204,12 @@ class _QuickShopSetupScreenState extends State<QuickShopSetupScreen> {
                       width: double.infinity,
                       height: 54,
                       child: FilledButton.icon(
-                        onPressed: () {
-                          if (_formKey.currentState!.validate()) {
-                            context.go('/home');
-                          }
-                        },
+                        onPressed: _saving ? null : _save,
                         iconAlignment: IconAlignment.end,
                         icon: const Icon(Icons.check),
-                        label: const Text('Start Using DarziPOS'),
+                        label: Text(
+                          _saving ? 'Saving…' : 'Start Using DarziPOS',
+                        ),
                       ),
                     ),
                   ],
@@ -185,5 +220,29 @@ class _QuickShopSetupScreenState extends State<QuickShopSetupScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    try {
+      await ref.read(appRepositoryProvider).saveShopProfile(
+        shopName: _shopNameController.text,
+        ownerName: _ownerNameController.text,
+        phone: '+92 ${_phoneController.text.trim()}',
+        address: _addressController.text,
+        city: _city,
+        dailySuitLimit: int.parse(_dailyLimitController.text),
+      );
+      if (mounted) context.go('/home');
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save shop settings: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 }

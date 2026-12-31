@@ -2,6 +2,19 @@
 
 DarziPOS is an offline-first Flutter app for tailoring shops.
 
+## Available workflows
+
+- Customer records, measurements, orders, payments, order status and partial
+  delivery are stored in the local Drift database.
+- Karigar assignments and payouts post completed work expenses to Khata.
+- Inventory tracks stock quantities and warns when an item is at its low-stock
+  threshold.
+- Settings can create and share a versioned ZIP backup or restore a validated
+  backup. Khata can share a monthly workbook, and order receipts can be shared
+  as PDFs.
+- Bluetooth thermal printing and measurement photo/voice capture are not wired
+  up yet; the UI reports these device-specific actions as unavailable.
+
 ## Run locally
 
 ```powershell

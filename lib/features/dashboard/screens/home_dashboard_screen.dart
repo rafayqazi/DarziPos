@@ -1,15 +1,99 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/database/app_database.dart';
+import '../../../core/database/app_repository.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/screen_components.dart';
 
-class HomeDashboardScreen extends StatelessWidget {
+class HomeDashboardScreen extends ConsumerWidget {
   const HomeDashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final settings = ref.watch(shopSettingsProvider).value;
+    final ordersState = ref.watch(ordersProvider);
+    final ledgerState = ref.watch(ledgerEntriesProvider);
+    final orders = ordersState.value ?? const <OrderRecord>[];
+    final ledger = ledgerState.value ?? const <LedgerEntry>[];
+    final today = DateTime.now();
+    final todayStart = DateTime(today.year, today.month, today.day);
+    final tomorrow = todayStart.add(const Duration(days: 1));
+    final monthStart = DateTime(today.year, today.month);
+    final activeOrders = orders.where(
+      (record) =>
+          !const {'delivered', 'cancelled'}.contains(record.order.status),
+    );
+    final dueToday = activeOrders
+        .where(
+          (record) =>
+              !record.order.dueDate.isBefore(todayStart) &&
+              record.order.dueDate.isBefore(tomorrow),
+        )
+        .expand((record) => record.items)
+        .where((item) => item.itemStatus != 'delivered')
+        .fold<int>(0, (total, item) => total + item.quantity);
+    final readyToday = activeOrders
+        .expand((record) => record.items)
+        .where((item) => item.itemStatus == 'ready')
+        .fold<int>(0, (total, item) => total + item.quantity);
+    final balanceOrders = orders
+        .where((record) => record.order.balanceDue > 0)
+        .toList();
+    final balanceTotal = balanceOrders.fold<double>(
+      0,
+      (total, record) => total + record.order.balanceDue,
+    );
+    final activeCount = activeOrders.length;
+    final stitchingCount = activeOrders
+        .where((record) => record.order.status == 'stitching')
+        .length;
+    final cuttingCount = activeOrders
+        .where((record) => record.order.status == 'cutting')
+        .length;
+    final monthlyEntries = ledger.where(
+      (entry) =>
+          !entry.entryDate.isBefore(monthStart) &&
+          entry.entryDate.isBefore(DateTime(today.year, today.month + 1)),
+    );
+    final monthlyIncome = monthlyEntries
+        .where((entry) => entry.entryType == 'income')
+        .fold<double>(0, (total, entry) => total + entry.amount);
+    final monthlyExpenses = monthlyEntries
+        .where((entry) => entry.entryType == 'expense')
+        .fold<double>(0, (total, entry) => total + entry.amount);
+    final monthlyProfit = monthlyIncome - monthlyExpenses;
+    final unclaimedItems = activeOrders
+        .expand((record) => record.items)
+        .where(
+          (item) =>
+              item.itemStatus == 'ready' &&
+              item.readyAt != null &&
+              item.readyAt!.isBefore(today.subtract(const Duration(days: 30))),
+        )
+        .toList();
+    final unclaimedCount = unclaimedItems.fold<int>(
+      0,
+      (total, item) => total + item.quantity,
+    );
+    final capacity = settings?.dailySuitLimit ?? 15;
+    final hideProfit = settings?.pinEnabled ?? false;
+    final dueOrders =
+        activeOrders.where((record) {
+          final overdue = record.order.dueDate.isBefore(todayStart);
+          final isDueToday =
+              !record.order.dueDate.isBefore(todayStart) &&
+              record.order.dueDate.isBefore(tomorrow);
+          final hasReadyItem = record.items.any(
+            (item) => item.itemStatus == 'ready',
+          );
+          return record.order.isUrgent || overdue || isDueToday || hasReadyItem;
+        }).toList()..sort(
+          (first, second) =>
+              first.order.dueDate.compareTo(second.order.dueDate),
+        );
     final actions = <({String label, IconData icon, String route})>[
       (label: 'New Order', icon: Icons.add, route: '/orders/new'),
       (
@@ -19,7 +103,11 @@ class HomeDashboardScreen extends StatelessWidget {
       ),
       (label: 'Take Naap', icon: Icons.straighten, route: '/measurements/new'),
       (label: 'Add Expense', icon: Icons.receipt_long, route: '/khata'),
-      (label: 'Scan QR', icon: Icons.qr_code_scanner, route: '/orders/receipt'),
+      (
+        label: 'Inventory',
+        icon: Icons.inventory_2_outlined,
+        route: '/inventory',
+      ),
     ];
 
     return Scaffold(
@@ -45,30 +133,35 @@ class HomeDashboardScreen extends StatelessWidget {
                     children: [
                       MetricCard(
                         title: 'Aaj ki Deliveries',
-                        value: '8 Suits',
-                        caption: '3 Ready for pickup',
+                        value: '${_count(ordersState, dueToday)} Suits',
+                        caption:
+                            '${_count(ordersState, readyToday)} ready for pickup',
                         icon: Icons.local_shipping_outlined,
                       ),
                       MetricCard(
                         title: 'Pending Udhaar',
-                        value: 'Rs. 24,500',
-                        caption: 'From 11 customers',
+                        value: _money(balanceTotal),
+                        caption:
+                            '${_count(ordersState, balanceOrders.length)} orders · ${balanceOrders.map((record) => record.customer.id).toSet().length} customers',
                         icon: Icons.pending_actions,
                         color: AppColors.accent,
                         backgroundColor: const Color(0xFFFFF2CC),
                       ),
                       MetricCard(
                         title: 'Active Orders',
-                        value: '34',
-                        caption: '14 Stitching · 12 Cut',
+                        value: ordersState.isLoading ? '…' : '$activeCount',
+                        caption:
+                            '$stitchingCount Stitching · $cuttingCount Cutting',
                         icon: Icons.checkroom,
                         color: const Color(0xFF7048C8),
                         backgroundColor: const Color(0xFFF0EAFE),
                       ),
                       MetricCard(
                         title: 'Monthly Profit',
-                        value: 'Rs. 86,200',
-                        caption: '+12% vs last month',
+                        value: hideProfit ? '••••••' : _money(monthlyProfit),
+                        caption: hideProfit
+                            ? 'Protected by Khata PIN'
+                            : 'Income minus expenses this month',
                         icon: Icons.trending_up,
                         onTap: () => context.go('/khata'),
                       ),
@@ -100,140 +193,155 @@ class HomeDashboardScreen extends StatelessWidget {
                 'Urgent & Due Today',
                 trailing: TextButton(
                   onPressed: () => context.go('/orders'),
-                  child: const Text('See All (8)'),
+                  child: Text('See All (${dueOrders.length})'),
                 ),
               ),
-              const _DueOrderCard(
-                initials: 'TM',
-                name: 'Tariq Mahmood',
-                detail: 'Order #104 · 2 Shalwar Kameez',
-                note: 'Trial 5:00 PM · Ustaz Tariq',
-                status: 'Trial',
-                balance: 'Rs. 1,500',
-                statusColor: AppColors.accent,
-              ),
-              const SizedBox(height: 10),
-              const _DueOrderCard(
-                initials: 'KS',
-                name: 'Kamran Siddiqui',
-                detail: 'Order #098 · 1 Waistcoat, 1 Kurta',
-                note: '1 day overdue · Master Aslam',
-                status: 'Overdue',
-                balance: 'Rs. 3,200',
-                statusColor: AppColors.danger,
-              ),
-              const SizedBox(height: 10),
-              const _DueOrderCard(
-                initials: 'BA',
-                name: 'Bilal Ahmed',
-                detail: 'Order #107 · 3 Cotton Suits',
-                note: 'Packed & ready for pickup',
-                status: 'Ready',
-                balance: 'Rs. 2,000',
-                statusColor: Color(0xFF16803C),
-              ),
-              const SizedBox(height: 20),
+              if (ordersState.isLoading)
+                const LinearProgressIndicator()
+              else if (dueOrders.isEmpty)
+                const SurfaceCard(
+                  child: Text('No urgent or due orders right now.'),
+                )
+              else
+                for (final record in dueOrders.take(3)) ...[
+                  _DueOrderCard(record: record, now: today),
+                  const SizedBox(height: 10),
+                ],
+              const SizedBox(height: 12),
               SectionHeading(
                 'Eid Capacity',
                 trailing: Text(
-                  '12 / 15 suits today',
+                  '$dueToday / $capacity suits today',
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: AppColors.accent,
+                    color: dueToday >= capacity
+                        ? AppColors.danger
+                        : AppColors.accent,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-              const SurfaceCard(
+              SurfaceCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     LinearProgressIndicator(
-                      value: 0.8,
+                      value: capacity == 0
+                          ? 0
+                          : (dueToday / capacity).clamp(0.0, 1.0),
                       minHeight: 8,
-                      borderRadius: BorderRadius.all(Radius.circular(99)),
-                      color: AppColors.accent,
-                      backgroundColor: Color(0xFFFFF2CC),
+                      borderRadius: const BorderRadius.all(Radius.circular(99)),
+                      color: dueToday >= capacity
+                          ? AppColors.danger
+                          : AppColors.accent,
+                      backgroundColor: const Color(0xFFFFF2CC),
                     ),
-                    SizedBox(height: 10),
-                    Text('Almost full — suggest the next open delivery date.'),
+                    const SizedBox(height: 10),
+                    Text(
+                      dueToday >= capacity
+                          ? 'Daily capacity reached. Consider the next open delivery date.'
+                          : 'Remaining capacity: ${capacity - dueToday} suits.',
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-              Material(
-                color: const Color(0xFFFFF3E0),
-                borderRadius: BorderRadius.circular(16),
-                child: InkWell(
+              if (unclaimedCount > 0) ...[
+                const SizedBox(height: 18),
+                Material(
+                  color: const Color(0xFFFFF3E0),
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () => context.go('/orders'),
-                  child: const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.notifications_active_outlined,
-                          color: AppColors.accent,
-                        ),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Unclaimed Suits',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                '2 ready orders have been waiting over 30 days.',
-                              ),
-                              SizedBox(height: 8),
-                              Text(
-                                'Send WhatsApp reminders',
-                                style: TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => context.go('/orders'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.notifications_active_outlined,
+                            color: AppColors.accent,
                           ),
-                        ),
-                        Icon(Icons.chevron_right),
-                      ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Unclaimed Suits',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '$unclaimedCount ready suit${unclaimedCount == 1 ? '' : 's'} have been waiting over 30 days.',
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  'Review orders and contact customers',
+                                  style: TextStyle(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+
+  String _count(AsyncValue<List<OrderRecord>> state, int value) =>
+      state.isLoading ? '…' : '$value';
 }
 
 class _DueOrderCard extends StatelessWidget {
-  const _DueOrderCard({
-    required this.initials,
-    required this.name,
-    required this.detail,
-    required this.note,
-    required this.status,
-    required this.balance,
-    required this.statusColor,
-  });
+  const _DueOrderCard({required this.record, required this.now});
 
-  final String initials;
-  final String name;
-  final String detail;
-  final String note;
-  final String status;
-  final String balance;
-  final Color statusColor;
+  final OrderRecord record;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
+    final items = record.items;
+    final garments = items
+        .map((item) => '${item.quantity} ${item.garmentName}')
+        .join(', ');
+    final isOverdue = record.order.dueDate.isBefore(
+      DateTime(now.year, now.month, now.day),
+    );
+    final isReady = items.any((item) => item.itemStatus == 'ready');
+    final status = isOverdue
+        ? 'Overdue'
+        : isReady
+        ? 'Ready'
+        : _statusName(record.order.status);
+    final statusColor = isOverdue
+        ? AppColors.danger
+        : isReady
+        ? const Color(0xFF16803C)
+        : record.order.isUrgent
+        ? AppColors.accent
+        : const Color(0xFF64748B);
+    final initials = record.customer.fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .take(2)
+        .map((part) => part.isEmpty ? '' : part[0].toUpperCase())
+        .join();
+    final rack = items
+        .where((item) => item.itemStatus == 'ready' && item.rackNumber != null)
+        .map((item) => item.rackNumber)
+        .join(', ');
+
     return SurfaceCard(
       child: Column(
         children: [
@@ -250,9 +358,21 @@ class _DueOrderCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: Theme.of(context).textTheme.titleMedium),
-                    Text(detail),
-                    Text(note, style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      record.customer.fullName,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text('${record.order.orderNumber} · $garments'),
+                    Text(
+                      isOverdue
+                          ? 'Delivery overdue · ${_date(record.order.dueDate)}'
+                          : isReady
+                          ? 'Ready for pickup${rack.isEmpty ? '' : ' · Rack $rack'}'
+                          : record.order.isUrgent
+                          ? 'Urgent · Delivery ${_date(record.order.dueDate)}'
+                          : 'Delivery ${_date(record.order.dueDate)}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ),
@@ -269,23 +389,15 @@ class _DueOrderCard extends StatelessWidget {
                 ),
               ),
               Text(
-                balance,
+                _money(record.order.balanceDue),
                 style: const TextStyle(
                   color: AppColors.accent,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(width: 8),
-              IconButton.filledTonal(
-                tooltip: 'WhatsApp reminder',
-                onPressed: () {},
-                icon: const Icon(Icons.chat_outlined),
-              ),
-              const SizedBox(width: 4),
-              IconButton.filledTonal(
-                tooltip: 'Call customer',
-                onPressed: () {},
-                icon: const Icon(Icons.call_outlined),
+              TextButton(
+                onPressed: () => context.go('/orders'),
+                child: const Text('Open'),
               ),
             ],
           ),
@@ -294,3 +406,18 @@ class _DueOrderCard extends StatelessWidget {
     );
   }
 }
+
+String _statusName(String status) => switch (status) {
+  'pending' => 'Pending',
+  'cutting' => 'Cutting',
+  'stitching' => 'Stitching',
+  'trial' => 'Trial',
+  'alteration' => 'Alteration',
+  _ => status,
+};
+
+String _money(num amount) =>
+    'Rs. ${amount.toStringAsFixed(0).replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => ',')}';
+
+String _date(DateTime date) =>
+    '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';

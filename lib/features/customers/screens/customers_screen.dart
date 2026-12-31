@@ -1,74 +1,45 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/database/app_database.dart';
+import '../../../core/database/app_repository.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/screen_components.dart';
 
-class CustomersScreen extends StatefulWidget {
+class CustomersScreen extends ConsumerStatefulWidget {
   const CustomersScreen({super.key});
 
   @override
-  State<CustomersScreen> createState() => _CustomersScreenState();
+  ConsumerState<CustomersScreen> createState() => _CustomersScreenState();
 }
 
-class _CustomersScreenState extends State<CustomersScreen> {
+class _CustomersScreenState extends ConsumerState<CustomersScreen> {
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
   String _filter = 'All';
   String _query = '';
 
-  static const _customers = [
-    _Customer(
-      name: 'Muhammad Bilal',
-      code: 'C-104',
-      phone: '0300-4829104',
-      lastOrder: '24 Dec 2026',
-      balance: 2000,
-      habit: 'VIP',
-      gender: 'Gents',
-    ),
-    _Customer(
-      name: 'Sanaullah Khan',
-      code: 'C-052',
-      phone: '0333-9182301',
-      lastOrder: '19 Dec 2026',
-      balance: 0,
-      habit: 'Repeat',
-      gender: 'Gents',
-    ),
-    _Customer(
-      name: 'Ayesha Siddiqua',
-      code: 'C-112',
-      phone: '0345-6120984',
-      lastOrder: '26 Dec 2026',
-      balance: 3800,
-      habit: 'Normal',
-      gender: 'Ladies',
-    ),
-    _Customer(
-      name: 'Tariq Mahmood',
-      code: 'C-089',
-      phone: '0321-7741290',
-      lastOrder: '28 Dec 2026',
-      balance: 1500,
-      habit: 'VIP',
-      gender: 'Gents',
-    ),
-  ];
-
-  List<_Customer> get _visibleCustomers {
+  List<CustomerSummary> _visibleCustomers(List<CustomerSummary> customers) {
     final query = _query.trim().toLowerCase();
-    return _customers.where((customer) {
+    final inactiveCutoff = DateTime.now().subtract(const Duration(days: 180));
+    return customers.where((summary) {
+      final customer = summary.customer;
       final matchesQuery =
           query.isEmpty ||
-          customer.name.toLowerCase().contains(query) ||
+          customer.fullName.toLowerCase().contains(query) ||
           customer.phone.toLowerCase().contains(query) ||
-          customer.code.toLowerCase().contains(query);
+          customer.customCode.toLowerCase().contains(query);
       final matchesFilter = switch (_filter) {
-        'With Balance Due' => customer.balance > 0,
-        'VIP / Repeat' => customer.habit == 'VIP' || customer.habit == 'Repeat',
-        'Gents' => customer.gender == 'Gents',
-        'Ladies' => customer.gender == 'Ladies',
+        'With Balance Due' => summary.balanceDue > 0,
+        'VIP / Repeat' =>
+          customer.habitTag == 'vip' || customer.habitTag == 'advance_only',
+        'Gents' => customer.gender == 'male',
+        'Ladies' => customer.gender == 'female',
+        'Inactive 180+ days' =>
+          customer.lastOrderDate == null ||
+              customer.lastOrderDate!.isBefore(inactiveCutoff),
         _ => true,
       };
       return matchesQuery && matchesFilter;
@@ -84,12 +55,15 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final customersState = ref.watch(customersProvider);
+    final customers = customersState.value ?? const <CustomerSummary>[];
     final filters = [
-      'All (248)',
+      'All (${customers.length})',
       'With Balance Due',
       'VIP / Repeat',
       'Gents',
       'Ladies',
+      'Inactive 180+ days',
     ];
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
@@ -125,11 +99,10 @@ class _CustomersScreenState extends State<CustomersScreen> {
                         child: FilterChip(
                           label: Text(option),
                           selected:
-                              _filter ==
-                              (option == 'All (248)' ? 'All' : option),
+                              _filter == (option.startsWith('All (') ? 'All' : option),
                           onSelected: (_) {
                             setState(
-                              () => _filter = option == 'All (248)'
+                                  () => _filter = option.startsWith('All (')
                                   ? 'All'
                                   : option,
                             );
@@ -141,19 +114,40 @@ class _CustomersScreenState extends State<CustomersScreen> {
               ),
               const SizedBox(height: 12),
               Expanded(
-                child: _visibleCustomers.isEmpty
-                    ? const Center(
-                        child: Text('No customers match your search.'),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.only(bottom: 88),
-                        itemCount: _visibleCustomers.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
-                          final customer = _visibleCustomers[index];
-                          return _CustomerCard(customer: customer);
-                        },
-                      ),
+                child: customersState.when(
+                  data: (rows) {
+                    final visible = _visibleCustomers(rows);
+                    if (visible.isEmpty) {
+                      return Center(
+                        child: Text(
+                          rows.isEmpty
+                              ? 'No customers yet. Add your first customer.'
+                              : 'No customers match your search.',
+                          textAlign: TextAlign.center,
+                        ),
+                      );
+                    }
+                    return ListView.separated(
+                      padding: const EdgeInsets.only(bottom: 88),
+                      itemCount: visible.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final summary = visible[index];
+                        return _CustomerCard(
+                          summary: summary,
+                          onEdit: () => _editCustomer(summary.customer),
+                          onDelete: () => _deleteCustomer(summary.customer),
+                        );
+                      },
+                    );
+                  },
+                  error: (error, _) => Center(
+                    child: Text('Could not load customers: $error'),
+                  ),
+                  loading: () => const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                ),
               ),
             ],
           ),
@@ -167,25 +161,74 @@ class _CustomersScreenState extends State<CustomersScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (context) => const _AddCustomerSheet(),
+      builder: (context) => _CustomerEditorSheet(
+        onSave: (draft) => ref.read(appRepositoryProvider).createCustomer(draft),
+      ),
     );
     if (!context.mounted || added != true) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Customer form is ready to connect to local storage.'),
+      const SnackBar(content: Text('Customer saved on this device.')),
+    );
+  }
+
+  Future<void> _editCustomer(Customer customer) async {
+    final updated = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _CustomerEditorSheet(
+        customer: customer,
+        onSave: (draft) => ref
+            .read(appRepositoryProvider)
+            .updateCustomer(customer.id, draft),
       ),
     );
+    if (!mounted || updated != true) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Customer updated.')),
+    );
+  }
+
+  Future<void> _deleteCustomer(Customer customer) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Archive customer?'),
+        content: Text(
+          '${customer.fullName} will be hidden from the active list. Existing orders will remain.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Archive'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await ref.read(appRepositoryProvider).softDeleteCustomer(customer.id);
   }
 }
 
 class _CustomerCard extends StatelessWidget {
-  const _CustomerCard({required this.customer});
+  const _CustomerCard({
+    required this.summary,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
-  final _Customer customer;
+  final CustomerSummary summary;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final initials = customer.name
+    final customer = summary.customer;
+    final initials = customer.fullName
         .split(' ')
         .take(2)
         .map((part) => part.characters.first)
@@ -213,31 +256,41 @@ class _CustomerCard extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      customer.name,
+                      customer.fullName,
                       style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      customer.code,
+                      customer.customCode,
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: const Color(0xFF66736B)),
                     ),
-                    if (customer.habit == 'VIP')
-                      const StatusPill('VIP', color: AppColors.accent),
+                    StatusPill(
+                      switch (customer.habitTag) {
+                        'vip' => 'VIP',
+                        'advance_only' => 'Advance only',
+                        _ => 'Regular',
+                      },
+                      color: customer.habitTag == 'vip'
+                          ? AppColors.accent
+                          : AppColors.primary,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(customer.phone),
                 Text(
-                  'Last order: ${customer.lastOrder}',
+                  customer.lastOrderDate == null
+                      ? 'No previous order'
+                      : 'Last order: ${formatDate(customer.lastOrderDate!)}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 7),
                 StatusPill(
-                  customer.balance > 0
-                      ? 'Due: Rs. ${_formatAmount(customer.balance)}'
+                  summary.balanceDue > 0
+                      ? 'Due: ${formatCurrency(summary.balanceDue)}'
                       : 'Clear',
-                  color: customer.balance > 0
+                  color: summary.balanceDue > 0
                       ? AppColors.accent
                       : const Color(0xFF16803C),
                 ),
@@ -248,57 +301,132 @@ class _CustomerCard extends StatelessWidget {
           Column(
             children: [
               IconButton.filledTonal(
-                tooltip: 'Call ${customer.name}',
-                onPressed: () => _showContactMessage(context, 'Call'),
+                tooltip: 'Call ${customer.fullName}',
+                onPressed: () =>
+                    _showContactMessage(context, customer.phone, 'Call'),
                 icon: const Icon(Icons.call_outlined),
               ),
               IconButton.filledTonal(
-                tooltip: 'WhatsApp ${customer.name}',
-                onPressed: () => _showContactMessage(context, 'WhatsApp'),
+                tooltip: 'WhatsApp ${customer.fullName}',
+                onPressed: () => _showContactMessage(
+                  context,
+                  customer.phone,
+                  'WhatsApp',
+                ),
                 icon: const Icon(Icons.chat_outlined),
               ),
             ],
           ),
-          IconButton(
-            tooltip: 'Create order for ${customer.name}',
-            onPressed: () => context.push('/orders/new'),
-            icon: const Icon(Icons.chevron_right),
+          PopupMenuButton<String>(
+            tooltip: 'Customer actions',
+            onSelected: (action) {
+              if (action == 'edit') onEdit();
+              if (action == 'archive') onDelete();
+              if (action == 'order') {
+                context.push('/orders/new?customerId=${customer.id}');
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'order', child: Text('New order')),
+              PopupMenuItem(value: 'edit', child: Text('Edit customer')),
+              PopupMenuItem(value: 'archive', child: Text('Archive')),
+            ],
           ),
         ],
       ),
     );
   }
 
-  void _showContactMessage(BuildContext context, String method) {
+  void _showContactMessage(
+    BuildContext context,
+    String phone,
+    String method,
+  ) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$method action will use the saved customer phone.'),
+        content: Text(
+          phone.trim().isEmpty
+              ? 'Add a phone number before using $method.'
+              : '$method: $phone',
+        ),
       ),
     );
   }
-
-  String _formatAmount(int amount) => amount.toString().replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (match) => ',',
-  );
 }
 
-class _AddCustomerSheet extends StatefulWidget {
-  const _AddCustomerSheet();
+class _CustomerEditorSheet extends StatefulWidget {
+  const _CustomerEditorSheet({this.customer, required this.onSave});
+
+  final Customer? customer;
+  final Future<void> Function(CustomerDraft draft) onSave;
 
   @override
-  State<_AddCustomerSheet> createState() => _AddCustomerSheetState();
+  State<_CustomerEditorSheet> createState() => _CustomerEditorSheetState();
 }
 
-class _AddCustomerSheetState extends State<_AddCustomerSheet> {
-  final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
+class _CustomerEditorSheetState extends State<_CustomerEditorSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final _nameController = TextEditingController(
+    text: widget.customer?.fullName ?? '',
+  );
+  late final _phoneController = TextEditingController(
+    text: widget.customer?.phone ?? '',
+  );
+  late final _addressController = TextEditingController(
+    text: widget.customer?.address ?? '',
+  );
+  late final _familyController = TextEditingController(
+    text: widget.customer?.familyGroupId ?? '',
+  );
+  late final _notesController = TextEditingController(
+    text: widget.customer?.notes ?? '',
+  );
+  late String _gender = widget.customer?.gender ?? 'male';
+  late String _habit = widget.customer?.habitTag ?? 'normal';
+  bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _addressController.dispose();
+    _familyController.dispose();
+    _notesController.dispose();
     super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.onSave(
+        CustomerDraft(
+          fullName: _nameController.text,
+          phone: _phoneController.text,
+          address: _addressController.text,
+          familyGroupId: _familyController.text.trim().isEmpty
+              ? null
+              : _familyController.text.trim(),
+          habitTag: _habit,
+          gender: _gender,
+          notes: _notesController.text.trim().isEmpty
+              ? null
+              : _notesController.text.trim(),
+        ),
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = error.toString();
+          _saving = false;
+        });
+      }
+    }
   }
 
   @override
@@ -310,52 +438,95 @@ class _AddCustomerSheetState extends State<_AddCustomerSheet> {
         20,
         MediaQuery.viewInsetsOf(context).bottom + 20,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('New Customer', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _nameController,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Full name'),
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.customer == null ? 'New Customer' : 'Edit Customer',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _nameController,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Full name'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Name is required'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Phone number'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _addressController,
+                decoration: const InputDecoration(labelText: 'Address'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _familyController,
+                decoration: const InputDecoration(
+                  labelText: 'Family group (optional)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _gender,
+                decoration: const InputDecoration(labelText: 'Customer type'),
+                items: const [
+                  DropdownMenuItem(value: 'male', child: Text('Gents')),
+                  DropdownMenuItem(value: 'female', child: Text('Ladies')),
+                  DropdownMenuItem(value: 'kids', child: Text('Kids')),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => _gender = value);
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _habit,
+                decoration: const InputDecoration(labelText: 'Habit tag'),
+                items: const [
+                  DropdownMenuItem(value: 'normal', child: Text('Regular')),
+                  DropdownMenuItem(value: 'vip', child: Text('VIP')),
+                  DropdownMenuItem(
+                    value: 'advance_only',
+                    child: Text('Advance only'),
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => _habit = value);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _notesController,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Notes'),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 18),
+              FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Text(_saving ? 'Saving…' : 'Save Customer'),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _phoneController,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Phone number'),
-          ),
-          const SizedBox(height: 18),
-          FilledButton(
-            onPressed: _nameController.text.trim().isEmpty
-                ? null
-                : () => Navigator.pop(context, true),
-            child: const Text('Save Customer'),
-          ),
-        ],
+        ),
       ),
     );
   }
-}
-
-class _Customer {
-  const _Customer({
-    required this.name,
-    required this.code,
-    required this.phone,
-    required this.lastOrder,
-    required this.balance,
-    required this.habit,
-    required this.gender,
-  });
-
-  final String name;
-  final String code;
-  final String phone;
-  final String lastOrder;
-  final int balance;
-  final String habit;
-  final String gender;
 }

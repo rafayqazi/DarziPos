@@ -1,22 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/native.dart';
 
 import 'package:darzipos/app.dart';
+import 'package:darzipos/core/database/app_database.dart';
+import 'package:darzipos/core/database/app_repository.dart';
 
 void main() {
   testWidgets('onboarding screens lead back to the dashboard', (tester) async {
     _setPhoneViewport(tester);
-    await tester.pumpWidget(const ProviderScope(child: DarziPosApp()));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
-    expect(find.text('Settings & Backup'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    await tester.tap(find.text('App Language'));
-    await tester.pumpAndSettle();
+    await _pumpApp(tester, onboardingDone: false);
     expect(find.text('Select Your Language / Zuban Chunein'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -25,16 +20,23 @@ void main() {
     expect(find.text('Quick Shop Setup'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
+    await tester.enterText(find.byType(TextFormField).at(0), 'Test Tailors');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Abdul Rafay');
+    await tester.enterText(find.byType(TextFormField).at(2), '3001234567');
+    await tester.ensureVisible(find.text('Start Using DarziPOS'));
     await tester.tap(find.text('Start Using DarziPOS'));
     await tester.pumpAndSettle();
     expect(find.text('Al-Madina Tailors'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings & Backup'), findsOneWidget);
   });
 
   testWidgets('measurement and receipt screens are reachable', (tester) async {
     _setPhoneViewport(tester);
-    await tester.pumpWidget(const ProviderScope(child: DarziPosApp()));
-    await tester.pumpAndSettle();
+    final database = await _pumpApp(tester, seedCustomer: true);
 
     await tester.ensureVisible(find.text('Take Naap'));
     await tester.tap(find.text('Take Naap'));
@@ -42,8 +44,72 @@ void main() {
     expect(find.text('Take Measurement (Naap)'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
+    await tester.enterText(find.byType(TextField).at(1), '40.5');
     await tester.tap(find.text('Save Measurement'));
     await tester.pumpAndSettle();
+    expect(
+      await database.select(database.customerMeasurements).get(),
+      hasLength(1),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('inventory adds stock and shows low-stock alerts', (
+    tester,
+  ) async {
+    _setPhoneViewport(tester);
+    final database = await _pumpApp(tester);
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Inventory'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inventory & Supplies'), findsOneWidget);
+
+    await tester.tap(find.text('Add Stock Item'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Buttons');
+    await tester.enterText(fields.at(1), '2');
+    await tester.enterText(fields.at(2), 'piece');
+    await tester.enterText(fields.at(3), '5');
+    await tester.enterText(fields.at(4), '8');
+    await tester.enterText(fields.at(5), '4');
+    await tester.tap(find.text('Save Item'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('1 item at or below the low-stock threshold.'),
+      findsOneWidget,
+    );
+    expect(await database.select(database.inventoryItems).get(), hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('karigar staff can be added from the Karigar tab', (
+    tester,
+  ) async {
+    _setPhoneViewport(tester);
+    final database = await _pumpApp(tester);
+    await tester.tap(find.byType(NavigationDestination).at(3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add Karigar'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Ustad Test');
+    await tester.enterText(fields.at(1), '03001234567');
+    await tester.enterText(fields.at(2), '450');
+    await tester.tap(find.text('Save Karigar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ustad Test'), findsOneWidget);
+    expect(
+      (await database.select(database.karigars).get())
+          .single
+          .defaultRatePerSuit,
+      450,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -51,8 +117,7 @@ void main() {
     tester,
   ) async {
     _setPhoneViewport(tester);
-    await tester.pumpWidget(const ProviderScope(child: DarziPosApp()));
-    await tester.pumpAndSettle();
+    await _pumpApp(tester);
 
     for (final (index, title) in [
       (1, 'Customers'),
@@ -61,7 +126,8 @@ void main() {
       (2, 'Orders'),
     ]) {
       await tester.tap(find.byType(NavigationDestination).at(index));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
       expect(find.text(title), findsWidgets);
       expect(
         tester.takeException(),
@@ -70,6 +136,54 @@ void main() {
       );
     }
   });
+}
+
+Future<AppDatabase> _pumpApp(
+  WidgetTester tester, {
+  bool onboardingDone = true,
+  bool seedCustomer = false,
+}) async {
+  final database = AppDatabase(NativeDatabase.memory());
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    await database.close();
+  });
+  Customer? seededCustomer;
+  await database.select(database.shopSettings).get();
+  if (onboardingDone) {
+    await (database.update(database.shopSettings)
+          ..where((row) => row.isDeleted.equals(false)))
+        .write(const ShopSettingsCompanion(onboardingDone: Value(true)));
+  }
+  if (seedCustomer) {
+    final customerId = await AppRepository(database)
+        .createCustomer(const CustomerDraft(fullName: 'Measurement Test'));
+    seededCustomer = await (database.select(
+      database.customers,
+    )..where((row) => row.id.equals(customerId))).getSingle();
+  }
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        appDatabaseProvider.overrideWith((ref) => database),
+        customersProvider.overrideWith(
+          (ref) => Stream.value(
+            seededCustomer == null
+                ? const <CustomerSummary>[]
+                : [CustomerSummary(customer: seededCustomer, balanceDue: 0)],
+          ),
+        ),
+        ordersProvider.overrideWith(
+          (ref) => Stream.value(const <OrderRecord>[]),
+        ),
+      ],
+      child: const DarziPosApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return database;
 }
 
 void _setPhoneViewport(WidgetTester tester) {
