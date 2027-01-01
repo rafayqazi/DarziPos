@@ -56,6 +56,29 @@ class AppDatabase extends _$AppDatabase {
   @override
   Future<void> close() => _closeFuture ??= super.close();
 
+  Future<void> clearStoreData() async {
+    await customStatement('PRAGMA secure_delete = ON');
+    await transaction(() async {
+      await delete(mediaAttachments).go();
+      await delete(karigarAssignments).go();
+      await delete(orderItemAddons).go();
+      await delete(payments).go();
+      await delete(ledgerEntries).go();
+      await delete(orderItems).go();
+      await delete(customerMeasurements).go();
+      await delete(orders).go();
+      await delete(karigarPayouts).go();
+      await delete(customers).go();
+      await delete(karigars).go();
+      await delete(inventoryItems).go();
+      await delete(measurementTemplates).go();
+      await delete(shopSettings).go();
+      await _seedBuiltInTemplates();
+      await into(shopSettings).insert(const ShopSettingsCompanion());
+    });
+    await customStatement('VACUUM');
+  }
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) async {

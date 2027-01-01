@@ -198,7 +198,7 @@ class AppSidebarDrawer extends ConsumerWidget {
                     'DarziPOS v1.0 • Offline',
                     style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                   ),
-                  if (settings?.authPasswordHash != null)
+                  if (settings?.authPasswordHash != null) ...[
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
@@ -219,6 +219,22 @@ class AppSidebarDrawer extends ConsumerWidget {
                         label: const Text('Lock App'),
                       ),
                     ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () {
+                          final router = GoRouter.of(context);
+                          ref.read(appSessionProvider.notifier).signOut();
+                          router.go('/auth/login');
+                        },
+                        icon: const Icon(Icons.logout, size: 18),
+                        label: const Text('Logout'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -110,6 +112,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Test Tailors'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Logout'));
+    await tester.pumpAndSettle();
+    expect(find.text('Login & Dukaan Kholein'), findsOneWidget);
+    expect(find.text('Your store'), findsOneWidget);
+    expect(find.text('Test Tailors'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('measurement and receipt screens are reachable', (tester) async {
@@ -132,26 +143,95 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('local login checks the saved shop name and password', (
+  testWidgets('local login shows the saved store and checks its password', (
     tester,
   ) async {
     _setPhoneViewport(tester);
-    final passwordHash = await PinLockService.hashPassword('correct1');
-    await _pumpApp(tester, accountPasswordHash: passwordHash);
+    await _pumpApp(tester, accountPasswordHash: 'test-password-hash');
 
     expect(find.text('Login & Dukaan Kholein'), findsOneWidget);
+    expect(find.text('Your store'), findsOneWidget);
+    expect(find.text('Existing Tailors'), findsOneWidget);
     final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'Existing Tailors');
-    await tester.enterText(fields.at(1), 'incorrect1');
+    await tester.enterText(fields.at(0), 'incorrect1');
     await tester.tap(find.text('Login & Dukaan Kholein'));
     await tester.pumpAndSettle();
     expect(find.text('Shop name or password is incorrect.'), findsOneWidget);
 
-    await tester.enterText(fields.at(1), 'correct1');
+    await tester.enterText(fields.at(0), 'correct1');
     await tester.tap(find.text('Login & Dukaan Kholein'));
     await tester.pumpAndSettle();
     expect(find.byType(NavigationDestination), findsNWidgets(5));
     expect(find.text('Existing Tailors'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('store deletion requires password and clears local data', (
+    tester,
+  ) async {
+    _setPhoneViewport(tester);
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    await _pumpApp(
+      tester,
+      database: database,
+      accountPasswordHash: 'test-password-hash',
+      repository: _MemoryAppRepository(database),
+    );
+    await AppRepository(database)
+        .createCustomer(const CustomerDraft(fullName: 'Customer to delete'));
+
+    expect(find.text('Existing Tailors'), findsOneWidget);
+    await tester.tap(find.text('Delete store & all data'));
+    await tester.pumpAndSettle();
+    final deletionPasswordField = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(deletionPasswordField, 'wrong-password');
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(deletionPasswordField).controller?.text,
+      'wrong-password',
+    );
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Delete permanently'),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.text('Delete permanently'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      find.text('Incorrect password. Store data was not deleted.'),
+      findsOneWidget,
+    );
+    expect(await database.select(database.customers).get(), hasLength(1));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Delete store & all data'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'correct1',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Delete permanently'));
+    await tester.pumpAndSettle();
+    expect(find.text('Store and all its data were deleted.'), findsOneWidget);
+    expect(await database.select(database.customers).get(), isEmpty);
+    final settings = await database.select(database.shopSettings).getSingle();
+    expect(settings.authPasswordHash, isNull);
+    expect(settings.onboardingDone, isFalse);
+    expect(find.text('Signup'), findsOneWidget);
+    expect(find.text('Delete store & all data'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -244,24 +324,26 @@ Future<AppDatabase> _pumpApp(
   bool onboardingDone = true,
   bool seedCustomer = false,
   String? accountPasswordHash,
+  AppDatabase? database,
+  AppRepository? repository,
 }) async {
-  final database = AppDatabase(NativeDatabase.memory());
+  final appDatabase = database ?? AppDatabase(NativeDatabase.memory());
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1));
-    await database.close();
+    if (database == null) await appDatabase.close();
   });
   Customer? seededCustomer;
-  await database.select(database.shopSettings).get();
+  await appDatabase.select(appDatabase.shopSettings).get();
   if (onboardingDone) {
-    await (database.update(database.shopSettings)
+    await (appDatabase.update(appDatabase.shopSettings)
           ..where((row) => row.isDeleted.equals(false)))
         .write(const ShopSettingsCompanion(onboardingDone: Value(true)));
   }
   if (accountPasswordHash != null) {
-    await (database.update(
-      database.shopSettings,
+    await (appDatabase.update(
+      appDatabase.shopSettings,
     )..where((row) => row.isDeleted.equals(false))).write(
       ShopSettingsCompanion(
         shopName: const Value('Existing Tailors'),
@@ -270,16 +352,22 @@ Future<AppDatabase> _pumpApp(
     );
   }
   if (seedCustomer) {
-    final customerId = await AppRepository(database)
+    final customerId = await AppRepository(appDatabase)
         .createCustomer(const CustomerDraft(fullName: 'Measurement Test'));
-    seededCustomer = await (database.select(
-      database.customers,
+    seededCustomer = await (appDatabase.select(
+      appDatabase.customers,
     )..where((row) => row.id.equals(customerId))).getSingle();
   }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        appDatabaseProvider.overrideWith((ref) => database),
+        appDatabaseProvider.overrideWith((ref) => appDatabase),
+        appRepositoryProvider.overrideWith(
+          (ref) => repository ?? AppRepository(appDatabase),
+        ),
+        passwordVerifierProvider.overrideWithValue(
+          (password, _) async => password == 'correct1',
+        ),
         customersProvider.overrideWith(
           (ref) => Stream.value(
             seededCustomer == null
@@ -295,7 +383,15 @@ Future<AppDatabase> _pumpApp(
     ),
   );
   await tester.pumpAndSettle();
-  return database;
+  return appDatabase;
+}
+
+class _MemoryAppRepository extends AppRepository {
+  _MemoryAppRepository(super.db);
+
+  @override
+  Future<void> deleteStoreData({Directory? documentsDirectory}) =>
+      db.clearStoreData();
 }
 
 void _setPhoneViewport(WidgetTester tester) {

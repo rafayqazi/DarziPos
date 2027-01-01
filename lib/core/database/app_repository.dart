@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import 'app_database.dart';
@@ -137,6 +140,18 @@ class AppRepository {
         updatedAt: Value(DateTime.now()),
       ),
     );
+  }
+
+  Future<void> deleteStoreData({Directory? documentsDirectory}) async {
+    final appDocumentsDirectory =
+        documentsDirectory ?? await getApplicationDocumentsDirectory();
+    final mediaDirectory = Directory(
+      p.join(appDocumentsDirectory.path, 'media'),
+    );
+    if (await mediaDirectory.exists()) {
+      await mediaDirectory.delete(recursive: true);
+    }
+    await db.clearStoreData();
   }
 
   Future<void> setAppPinHash(String? pinHash) async {

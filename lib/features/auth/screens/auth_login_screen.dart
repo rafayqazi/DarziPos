@@ -21,6 +21,7 @@ class _AuthLoginScreenState extends ConsumerState<AuthLoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _signingIn = false;
+  bool _deletingStore = false;
 
   @override
   void dispose() {
@@ -32,6 +33,9 @@ class _AuthLoginScreenState extends ConsumerState<AuthLoginScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(shopSettingsProvider).value;
+    final existingStore = settings != null && settings.authPasswordHash != null
+        ? settings
+        : null;
     final locale = ref.watch(localeProvider);
 
     return Scaffold(
@@ -69,23 +73,68 @@ class _AuthLoginScreenState extends ConsumerState<AuthLoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              'Shop Name',
-                              style: Theme.of(context).textTheme.labelLarge,
-                            ),
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _shopController,
-                              textCapitalization: TextCapitalization.words,
-                              decoration: const InputDecoration(
-                                hintText: 'e.g. Al-Madina Tailors',
-                                prefixIcon: Icon(Icons.storefront_outlined),
+                            if (existingStore == null) ...[
+                              Text(
+                                'Shop Name',
+                                style: Theme.of(context).textTheme.labelLarge,
                               ),
-                              validator: (value) =>
-                                  value == null || value.trim().isEmpty
-                                  ? 'Enter your shop name'
-                                  : null,
-                            ),
+                              const SizedBox(height: 8),
+                              TextFormField(
+                                controller: _shopController,
+                                textCapitalization: TextCapitalization.words,
+                                decoration: const InputDecoration(
+                                  hintText: 'e.g. Al-Madina Tailors',
+                                  prefixIcon: Icon(Icons.storefront_outlined),
+                                ),
+                                validator: (value) =>
+                                    value == null || value.trim().isEmpty
+                                    ? 'Enter your shop name'
+                                    : null,
+                              ),
+                            ] else
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primarySoft,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.storefront_outlined,
+                                      color: AppColors.primary,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Your store',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0xFF64748B),
+                                            ),
+                                          ),
+                                          Text(
+                                            existingStore.shopName
+                                                    .trim()
+                                                    .isEmpty
+                                                ? 'DarziPOS Store'
+                                                : existingStore.shopName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             const SizedBox(height: 16),
                             Row(
                               children: [
@@ -141,17 +190,41 @@ class _AuthLoginScreenState extends ConsumerState<AuthLoginScreen> {
                               ),
                             ),
                             const SizedBox(height: 8),
-                            OutlinedButton.icon(
-                              onPressed: () => context.go('/auth/signup'),
-                              icon: const Icon(Icons.person_add_alt_1),
-                              label: const Text('Signup'),
-                            ),
+                            if (existingStore == null)
+                              OutlinedButton.icon(
+                                onPressed: () => context.go('/auth/signup'),
+                                icon: const Icon(Icons.person_add_alt_1),
+                                label: const Text('Signup'),
+                              ),
                             if (settings?.appPinHash != null) ...[
                               const Divider(height: 28),
                               TextButton.icon(
                                 onPressed: () => context.go('/auth/pin'),
                                 icon: const Icon(Icons.pin_outlined),
                                 label: const Text('Quick PIN se unlock karein'),
+                              ),
+                            ],
+                            if (existingStore != null) ...[
+                              const Divider(height: 20),
+                              TextButton.icon(
+                                onPressed: _deletingStore
+                                    ? null
+                                    : () => _deleteStore(
+                                        shopName: existingStore.shopName,
+                                        passwordHash:
+                                            existingStore.authPasswordHash!,
+                                      ),
+                                icon: const Icon(Icons.delete_forever_outlined),
+                                label: Text(
+                                  _deletingStore
+                                      ? 'Deleting store…'
+                                      : 'Delete store & all data',
+                                ),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .error,
+                                ),
                               ),
                             ],
                           ],
@@ -179,11 +252,14 @@ class _AuthLoginScreenState extends ConsumerState<AuthLoginScreen> {
           .ensureShopSettings();
       final hash = settings.authPasswordHash;
       final shopMatches =
+          hash != null ||
           settings.shopName.trim().toLowerCase() ==
-          _shopController.text.trim().toLowerCase();
+              _shopController.text.trim().toLowerCase();
       final passwordMatches =
           hash != null &&
-          await PinLockService.verifyPassword(_passwordController.text, hash);
+          await ref
+              .read(passwordVerifierProvider)
+              .call(_passwordController.text, hash);
 
       if (!mounted) return;
       if (!shopMatches || !passwordMatches) {
@@ -201,6 +277,51 @@ class _AuthLoginScreenState extends ConsumerState<AuthLoginScreen> {
       }
     } finally {
       if (mounted) setState(() => _signingIn = false);
+    }
+  }
+
+  Future<void> _deleteStore({
+    required String shopName,
+    required String passwordHash,
+  }) async {
+    final password = await showDialog<String>(
+      context: context,
+      builder: (context) => _StoreDeletionDialog(shopName: shopName),
+    );
+    if (password == null || !mounted) return;
+
+    setState(() => _deletingStore = true);
+    try {
+      if (!await ref
+          .read(passwordVerifierProvider)
+          .call(password, passwordHash)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Incorrect password. Store data was not deleted.'),
+            ),
+          );
+        }
+        return;
+      }
+
+      await ref.read(appRepositoryProvider).deleteStoreData();
+      if (!mounted) return;
+      ref.read(appSessionProvider.notifier).signOut();
+      _shopController.clear();
+      _passwordController.clear();
+      context.go('/auth/login');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Store and all its data were deleted.')),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete store: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deletingStore = false);
     }
   }
 
@@ -254,6 +375,72 @@ class _AuthLoginScreenState extends ConsumerState<AuthLoginScreen> {
         );
       }
     }
+  }
+}
+
+class _StoreDeletionDialog extends StatefulWidget {
+  const _StoreDeletionDialog({required this.shopName});
+
+  final String shopName;
+
+  @override
+  State<_StoreDeletionDialog> createState() => _StoreDeletionDialogState();
+}
+
+class _StoreDeletionDialogState extends State<_StoreDeletionDialog> {
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        'Delete ${widget.shopName.isEmpty ? 'this store' : widget.shopName}?',
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'This permanently deletes all customers, orders, settings, '
+            'and attached photos or audio. This cannot be undone.',
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _passwordController,
+            obscureText: true,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Account password',
+              prefixIcon: Icon(Icons.lock_outline),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _passwordController,
+          builder: (context, value, _) => FilledButton(
+            onPressed: value.text.isEmpty
+                ? null
+                : () => Navigator.pop(context, value.text),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Delete permanently'),
+          ),
+        ),
+      ],
+    );
   }
 }
 

@@ -106,3 +106,12 @@ class PinLockService {
     return difference == 0;
   }
 }
+
+typedef PasswordVerifier = Future<bool> Function(
+  String password,
+  String storedHash,
+);
+
+final passwordVerifierProvider = Provider<PasswordVerifier>(
+  (ref) => PinLockService.verifyPassword,
+);
